@@ -1,0 +1,142 @@
+@import "@fontsource/grenze/500.css";
+@import "@fontsource/grenze/600.css";
+@import "@fontsource-variable/archivo/wdth.css";
+
+:root {
+  /* nền: đồng xanh gỉ, tách khỏi tông nâu đen của game */
+  --panel: #1b2a27;
+  --sunk: #152220;
+  --raised: #263935;
+  --line: #34504a;
+
+  --text: #e8ece2;
+  --soft: #a9bcb4;
+  --faint: #7f968e;
+
+  /* xanh ngọc = bộ lọc của bạn; vàng đồng = tiền */
+  --mint: #76d3b8;
+  --mint-dim: #2f5a50;
+  --brass: #dcb65f;
+  --rust: #e8745a;
+
+  --normal: #dfe3da;
+  --magic: #a6b1ff;
+  --rare: #f1e07e;
+  --unique: #e08f52;
+
+  --div: #f0ca6c;
+  --ex: #cfdbe2;
+  --chaos: #d28a5c;
+  --other: #8ba39a;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-size: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+body {
+  font: 500 0.8125rem/1.35 "Archivo Variable", system-ui, sans-serif;
+  font-stretch: 92%;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  font: inherit;
+  font-stretch: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 8px;
+}
+
+.num {
+  font-family: "Grenze", serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.btn {
+  height: 1.875rem;
+  padding: 0 0.75rem;
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--text);
+  white-space: nowrap;
+  transition: background-color 0.12s;
+}
+.btn:hover {
+  background: var(--line);
+}
+select.btn {
+  appearance: none;
+  border: 0;
+  padding-right: 1.625rem;
+  text-overflow: ellipsis;
+  background: var(--raised)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a9bcb4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2L8 10l4-3.8'/%3E%3C/svg%3E")
+    no-repeat right 0.375rem center;
+}
+select.btn:hover {
+  background-color: var(--line);
+}
+.btn.main {
+  background: var(--mint);
+  color: #0d2620;
+  font-weight: 650;
+}
+.btn.main:hover {
+  background: #93e2ca;
+}
+.link {
+  color: var(--soft);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.link:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

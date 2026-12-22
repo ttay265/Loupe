@@ -1,0 +1,27 @@
+import { contextBridge, ipcRenderer } from "electron";
+import type { Bridge } from "../shared/bridge";
+
+const on =
+  <T>(channel: string) =>
+  (cb: (payload: T) => void) => {
+    ipcRenderer.on(channel, (_, payload: T) => cb(payload));
+  };
+
+const api: Bridge = {
+  boot: () => ipcRenderer.invoke("boot"),
+  mounted: () => ipcRenderer.send("mounted"),
+  save: (s) => ipcRenderer.send("save", s),
+  fetch: (url, init) => ipcRenderer.invoke("fetch", url, init),
+  trackArea: (a) => ipcRenderer.send("track", a),
+  focusGame: () => ipcRenderer.send("focus-game"),
+  openExternal: (url) => ipcRenderer.send("open", url),
+  login: () => ipcRenderer.invoke("login"),
+  restart: () => ipcRenderer.send("restart"),
+  quit: () => ipcRenderer.send("quit"),
+  onItem: on("item"),
+  onState: on("state"),
+  onLeave: on("leave"),
+  onCopyFailed: on("copy-failed"),
+  onHotkeyBusy: on("hotkey-busy"),
+};
+contextBridge.exposeInMainWorld("loupe", api);

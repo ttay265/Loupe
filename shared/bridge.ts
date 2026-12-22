@@ -1,0 +1,110 @@
+export type ListingType = "securable" | "available" | "online" | "any";
+
+export interface Settings {
+  version: 1;
+  leagueId: string | null;
+  uiLang: "vi" | "en";
+  windowTitle: string;
+  accountName: string;
+
+  /** Giữ phím này + `peekKey` để xem nhanh, rời chuột là panel tự đóng. */
+  peekMod: "Ctrl" | "Alt";
+  peekKey: string | null;
+  /** Mở panel và khóa chuột vào đó luôn. */
+  lockKey: string | null;
+  overlayKey: string;
+
+  listing: ListingType;
+  /** Phần trăm cho phép thấp hơn roll của món đang check. */
+  tolerance: number;
+  coreCurrency: "exalted" | "chaos";
+  searchOnOpen: boolean;
+  liveSearch: boolean;
+  useNinja: boolean;
+
+  restoreClipboard: boolean;
+  copyDelay: number;
+  scale: number;
+  gpu: boolean;
+}
+
+export const defaultSettings = (): Settings => ({
+  version: 1,
+  leagueId: null,
+  uiLang: "vi",
+  windowTitle: "Path of Exile 2",
+  accountName: "",
+  peekMod: "Ctrl",
+  peekKey: "D",
+  lockKey: "Ctrl + Alt + D",
+  overlayKey: "Shift + Space",
+  listing: "securable",
+  tolerance: 10,
+  coreCurrency: "exalted",
+  searchOnOpen: true,
+  liveSearch: true,
+  useNinja: true,
+  restoreClipboard: false,
+  copyDelay: 48,
+  scale: 1,
+  gpu: true,
+});
+
+export interface BootInfo {
+  version: string;
+  settings: Settings;
+  /** Lần chạy đầu và đã lấy được cài đặt từ Exiled Exchange 2. */
+  importedFromEE2: boolean;
+}
+
+export interface ItemEvent {
+  text: string;
+  /** Vị trí con trỏ, đơn vị DIP toàn màn hình. */
+  x: number;
+  y: number;
+  locked: boolean;
+}
+
+export interface OverlayState {
+  attached: boolean;
+  game: boolean;
+  interactive: boolean;
+  /** Người dùng vừa bấm phím mở overlay (không phải check giá). */
+  byKey: boolean;
+}
+
+export interface TrackArea {
+  from: { x: number; y: number };
+  area: { x: number; y: number; width: number; height: number };
+  holdKey: string;
+  threshold: number;
+  dpr: number;
+}
+
+export interface ProxyResponse {
+  status: number;
+  headers: Array<[string, string]>;
+  body: string;
+}
+
+export interface Bridge {
+  boot(): Promise<BootInfo>;
+  /** Giao diện đã sẵn sàng nhận sự kiện. */
+  mounted(): void;
+  save(settings: Settings): void;
+  fetch(
+    url: string,
+    init?: { method?: string; headers?: Record<string, string>; body?: string },
+  ): Promise<ProxyResponse>;
+  trackArea(area: TrackArea): void;
+  focusGame(): void;
+  openExternal(url: string): void;
+  login(): Promise<void>;
+  restart(): void;
+  quit(): void;
+  onItem(cb: (e: ItemEvent) => void): void;
+  onCopyFailed(cb: () => void): void;
+  onState(cb: (e: OverlayState) => void): void;
+  onLeave(cb: () => void): void;
+  onHotkeyBusy(cb: (keys: string[]) => void): void;
+}

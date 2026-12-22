@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "preserve",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/web/Config": ["./src/shims/Config.ts"],
+      "@/web/background/IPC": ["./src/shims/IPC.ts"],
+      "@/web/background/Prices": ["./src/shims/Prices.ts"],
+      "@/web/overlay/widgets": ["./src/shims/widgets.ts"],
+      "@/web/overlay/interfaces": ["./src/shims/widgets.ts"],
+      "@/*": ["./engine/src/*"],
+      "@ipc/*": ["./engine/ipc/*"],
+      "@shared/*": ["./shared/*"]
+    }
+  },
+  "include": ["src", "shared", "main", "tests"]
+}

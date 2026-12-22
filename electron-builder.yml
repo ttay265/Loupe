@@ -1,0 +1,28 @@
+appId: loupe.poe2
+productName: Loupe
+copyright: MIT
+directories:
+  output: release
+  buildResources: build
+npmRebuild: false
+files:
+  - dist/**
+  - package.json
+  - "!node_modules/**/prebuilds/{darwin,linux,android}-*/**"
+  - "!node_modules/**/prebuilds/win32-arm64/**"
+  - "!node_modules/**/{src,libuiohook,build,docs}/**"
+electronLanguages: [en-US, vi]
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+    - target: portable
+      arch: x64
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Loupe-Setup-${version}.exe
+  createDesktopShortcut: true
+portable:
+  artifactName: Loupe-Portable-${version}.exe

@@ -1,0 +1,84 @@
+# Loupe
+
+Overlay check giá cho Path of Exile 2. Rê chuột vào món đồ, bấm `Ctrl + D`, xem nên treo bao nhiêu.
+
+Phần đọc item, dữ liệu mod và cách tạo câu tìm lấy từ [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT). Giao diện, cách ước tính giá và phần overlay là viết mới.
+
+## Chạy
+
+Giải nén file zip rồi mở `Loupe.exe`. Windows có thể báo "unknown publisher" vì bản này không ký số.
+
+1. Tắt Exiled Exchange 2, vì hai bên dùng chung phím tắt mặc định.
+2. Để game ở chế độ **Windowed Fullscreen** và ngôn ngữ **English**.
+3. Mở Loupe trước hay sau game đều được. Khi bám được vào game, Loupe hiện dòng "đã sẵn sàng".
+
+Lần chạy đầu, Loupe đọc league, phím tắt và tên tài khoản từ config của Exiled Exchange 2 nếu có. Nó chỉ đọc, không sửa.
+
+| Phím | Việc |
+| --- | --- |
+| `Ctrl + D` | Xem nhanh. Rời chuột là đóng; giữ `Ctrl` rồi đưa chuột vào panel để chỉnh |
+| `Ctrl + Alt + D` | Mở và giữ panel |
+| `Shift + Space` | Mở lại món vừa check, danh sách đã check, cài đặt |
+| `Esc` hoặc bấm ra ngoài | Trả chuột về game |
+
+## Ba kiểu check
+
+- **Theo mod** (rare, magic): chọn sẵn tối đa 5 mod đáng tiền dựa vào loại mod và tier. Kéo thanh roll hoặc lăn chuột trên ô số để đổi mức tối thiểu.
+- **Base craft** (đồ trắng, magic, rare còn craft được): tìm đúng base, ilvl, quality trên 20%, implicit và mod fractured. Bỏ qua các mod sẽ bị craft đè.
+- **Unique**: tìm theo tên. Chỉ siết theo roll khi roll nằm trong 25% cao nhất.
+
+Currency, gem, waystone, tablet cũng tra được, với giao diện đơn giản hơn.
+
+## Con số ước tính tính thế nào
+
+Loupe lấy các listing rẻ nhất, gộp món trùng của cùng người bán, bỏ vài món đầu nếu rẻ hơn hẳn phần còn lại (hơn 1.8 lần), rồi đọc 12 người bán tiếp theo: mức nên treo là phân vị 35%, khoảng gợi ý là 10% tới 70%. Đây là giá người bán đòi, không phải giá đã bán được.
+
+## Khi có lỗi
+
+- **Màn hình nháy hoặc đen**: chuột phải biểu tượng Loupe ở khay hệ thống, tắt "Dùng GPU". Hoặc chạy `Loupe.exe --no-gpu`.
+- **Bấm phím không có gì**: nếu game chạy bằng Run as administrator thì Loupe cũng phải chạy như vậy.
+- **"Trang trade chặn yêu cầu"**: bấm Đăng nhập. Cửa sổ đó là trang pathofexile.com thật, Loupe chỉ dùng chung cookie.
+- **Không đọc được đồ mới**: cập nhật dữ liệu như bên dưới.
+
+## Chạy từ mã nguồn
+
+Cần Node 22 trở lên.
+
+```shell
+npm install
+npm start            # build rồi mở
+npm test
+npm run preview-ui   # xem giao diện trong trình duyệt với dữ liệu giả
+npm run package      # tạo bộ cài và bản portable cho Windows, trong release/
+```
+
+Trong `preview-ui`, mở console và gọi `mock.check(textMónĐồ, giáEx)`.
+
+### Cập nhật khi game có bản vá
+
+```shell
+npm run sync-engine  # lấy parser và dữ liệu mới nhất từ Exiled Exchange 2
+npm test
+npm run package
+```
+
+Đừng sửa tay trong `engine/`, lệnh trên sẽ ghi đè. Mọi chỗ nối giữa engine và Loupe nằm ở `src/shims/`.
+
+### Cấu trúc
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `engine/` | Parser, bộ lọc, trade query của EE2, giữ nguyên bản |
+| `src/shims/` | Phần thay cho config, mạng, tỷ giá mà engine cần |
+| `src/logic/` | Ước tính giá, chọn mod, chia tab, xếp dòng |
+| `src/state/` | Món đang check, lịch sử, cài đặt |
+| `src/ui/` | Giao diện Vue |
+| `main/` | Cửa sổ overlay, phím tắt, clipboard, mạng |
+
+## Trước khi chia sẻ cho người khác
+
+- Exiled Exchange 2 không nhận code do AI viết (`AI_POLICY.md`). Fork riêng thì giấy phép MIT cho phép, nhưng đừng gửi pull request phần này về đó.
+- poe.ninja yêu cầu app phát hành rộng phải lấy dữ liệu qua server riêng. Loupe tải mỗi mục tối đa 1 lần/giờ, hợp với dùng cá nhân. Nếu phát hành, hãy dựng proxy hoặc tắt "Lấy tỷ giá và giá unique từ poe.ninja"; khi đó tỷ giá lấy từ sàn currency của trang trade.
+- Giữ lại `engine/LICENSE` và `LICENSE`.
+
+Loupe không liên quan tới Grinding Gear Games.

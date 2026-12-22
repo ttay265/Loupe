@@ -1,0 +1,62 @@
+// Cầu nối giả để mở giao diện trong trình duyệt thường: npm run preview-ui
+import { defaultSettings, type Bridge, type ItemEvent, type OverlayState } from "@shared/bridge";
+import tradeItems from "../fixtures/trade-items.json?raw";
+import tradeStats from "../fixtures/trade-stats.json?raw";
+import { mockTrade, type MockWorld } from "./trade";
+
+let onItem: (e: ItemEvent) => void = () => {};
+let onState: (e: OverlayState) => void = () => {};
+const world: MockWorld = { item: "", price: 100 };
+const delay = Number(new URLSearchParams(location.search).get("delay") ?? 120);
+const calls: Array<{ url: string; body?: string }> = [];
+
+const fake: Bridge = {
+  async boot() {
+    const q = new URLSearchParams(location.search);
+    return {
+      version: "preview",
+      importedFromEE2: false,
+      settings: { ...defaultSettings(), uiLang: q.get("lang") === "en" ? "en" : "vi", scale: Number(q.get("scale") ?? 1) },
+    };
+  },
+  mounted() {},
+  save() {},
+  async fetch(url, init) {
+    calls.push({ url, body: init?.body });
+    if (!url.includes("/data/")) await new Promise((r) => setTimeout(r, delay));
+    if (mock.fail) return mock.fail;
+    return mockTrade(url, init?.body, world, { items: tradeItems, stats: tradeStats });
+  },
+  trackArea() {},
+  focusGame() {
+    onState({ attached: true, game: true, interactive: true, byKey: false });
+    onState({ attached: true, game: true, interactive: false, byKey: false });
+  },
+  openExternal(url) {
+    calls.push({ url });
+  },
+  async login() {},
+  restart() {},
+  quit() {},
+  onItem: (cb) => (onItem = cb),
+  onState: (cb) => (onState = cb),
+  onCopyFailed() {},
+  onLeave() {},
+  onHotkeyBusy() {},
+};
+
+const mock = {
+  calls,
+  world,
+  fail: null as null | Awaited<ReturnType<Bridge["fetch"]>>,
+  check(text: string, price: number, opts: Partial<MockWorld> & { x?: number } = {}) {
+    delete world.maxFilters;
+    delete world.sellers;
+    Object.assign(world, { item: text, price }, opts);
+    onItem({ text, x: opts.x ?? innerWidth - 200, y: 400, locked: true });
+  },
+  overlay() {
+    onState({ attached: true, game: false, interactive: true, byKey: true });
+  },
+};
+Object.assign(window, { loupe: fake, mock });

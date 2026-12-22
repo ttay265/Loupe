@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import type { FilterNumeric } from "@/web/price-check/filters/interfaces";
+import Icon from "./Icon.vue";
+
+const props = withDefaults(defineProps<{ label: string; filter: FilterNumeric; sign?: string }>(), { sign: "≥" });
+function bump(by: number) {
+  props.filter.value = Math.max(0, props.filter.value + by);
+  props.filter.disabled = false;
+}
+</script>
+<template>
+  <span class="chip" :class="{ on: !filter.disabled }" @wheel.prevent.stop="bump(-Math.sign($event.deltaY))">
+    <button type="button" role="checkbox" :aria-checked="!filter.disabled" class="name"
+      @click="filter.disabled = !filter.disabled">{{ label }} {{ sign }} {{ filter.value }}</button>
+    <button type="button" class="step" tabindex="-1" :aria-label="`${label} −1`" @click="bump(-1)"><Icon name="minus" :size="12" /></button>
+    <button type="button" class="step" tabindex="-1" :aria-label="`${label} +1`" @click="bump(1)"><Icon name="plus" :size="12" /></button>
+  </span>
+</template>
+<style scoped>
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--soft);
+}
+.chip.on {
+  background: var(--mint-dim);
+  color: var(--text);
+}
+.name {
+  height: 100%;
+  padding: 0 0.25rem 0 0.625rem;
+}
+.step {
+  height: 100%;
+  width: 1.25rem;
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+}
+.step:last-child {
+  margin-right: 0.25rem;
+}
+.step:hover,
+.name:hover {
+  color: var(--text);
+}
+</style>
