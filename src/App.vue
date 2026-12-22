@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, shallowRef } from "vue";
 import type { ItemEvent, OverlayState } from "@shared/bridge";
 import { bridge } from "./shims/bridge";
 import { check, closeItem, openItem } from "./state/check";
-import { settings } from "./state/settings";
+import { rem, settings, viewport } from "./state/settings";
 import { t } from "./i18n";
 import Panel from "./ui/Panel.vue";
 
@@ -14,41 +14,53 @@ const interactive = ref(false);
 const view = ref<"item" | "home" | "settings">("home");
 const side = ref<"left" | "right">("right");
 const toast = shallowRef("");
-const size = ref({ w: innerWidth, h: innerHeight });
-addEventListener("resize", () => (size.value = { w: innerWidth, h: innerHeight }));
+const anchor = ref(0);
+const size = viewport;
 
-const rem = computed(() => 16 * settings.scale);
-const width = computed(() => Math.round(Math.min(27.5 * rem.value, size.value.w)));
+const width = computed(() => Math.round(Math.min(29 * rem.value, size.value.w)));
 /** Túi đồ và rương trong PoE2 rộng 370/600 chiều cao cửa sổ. */
 const gamePanel = computed(() =>
   Math.min(Math.round((size.value.h * 370) / 600), Math.max(0, size.value.w - width.value)),
 );
 const edge = computed(() =>
   side.value === "right"
-    ? { right: `${gamePanel.value}px` }
-    : { left: `${gamePanel.value}px` },
+    ? { right: `${gamePanel.value + inset.value}px` }
+    : { left: `${gamePanel.value + inset.value}px` },
 );
 
+/** Khoảng hở giữa panel và khung túi đồ của game. */
+const inset = computed(() => Math.round(rem.value * 0.5));
+
 const HOLD = 2.5;
+let peek: { from: { x: number; y: number }; sent: boolean } | null = null;
+
 function onItem(e: ItemEvent) {
-  const x = e.x - window.screenX;
-  side.value = x > size.value.w / 2 ? "right" : "left";
-  if (!e.locked) {
-    const left =
-      side.value === "right"
-        ? size.value.w - gamePanel.value - width.value
-        : gamePanel.value;
-    bridge().trackArea({
-      from: { x: e.x, y: e.y },
-      area: { x: window.screenX + left, y: window.screenY, width: width.value, height: size.value.h },
-      holdKey: settings.peekMod,
-      threshold: HOLD * rem.value,
-      dpr: devicePixelRatio,
-    });
-  }
+  side.value = e.x - window.screenX > size.value.w / 2 ? "right" : "left";
+  anchor.value = e.y - window.screenY;
+  peek = e.locked ? null : { from: { x: e.x, y: e.y }, sent: false };
   openItem(e.text);
   view.value = check.value ? "item" : "home";
   open.value = true;
+}
+
+/** Panel cao thấp tùy món, nên vùng rê chuột phải đi theo khung thật của nó. */
+function onPlaced({ top, height }: { top: number; height: number }) {
+  if (!peek) return;
+  const left =
+    side.value === "right"
+      ? size.value.w - gamePanel.value - inset.value - width.value
+      : gamePanel.value + inset.value;
+  bridge().trackArea(
+    {
+      from: peek.from,
+      area: { x: window.screenX + left, y: window.screenY + top, width: width.value, height },
+      holdKey: settings.peekMod,
+      threshold: HOLD * rem.value,
+      dpr: devicePixelRatio,
+    },
+    peek.sent,
+  );
+  peek.sent = true;
 }
 
 let toastTimer: ReturnType<typeof setTimeout>;
@@ -66,7 +78,7 @@ function onState(s: OverlayState) {
   if (s.attached && !last.attached)
     say([props.imported && t("imported"), t("attached", { key: peekName() })].filter(Boolean).join(" "));
   if (s.interactive && s.byKey) {
-    view.value = check.value ? "item" : "home";
+    if (!open.value) view.value = check.value ? "item" : "home";
     open.value = true;
   }
   if (last.interactive && !s.interactive) close();
@@ -103,11 +115,11 @@ addEventListener("paste", (e) => {
   <div v-if="interactive" class="outside" @mousedown="bridge().focusGame()" />
   <Transition :name="side">
     <div v-if="open" class="place" :style="{ ...edge, width: `${width}px` }">
-      <Panel v-model:view="view" :side="side" :width="width" />
+      <Panel v-model:view="view" :side="side" :width="width" :unit="rem" :anchor="anchor" :interactive="interactive" @placed="onPlaced" />
     </div>
   </Transition>
   <Transition name="toast">
-    <p v-if="toast && !open" class="toast" role="status">{{ toast }}</p>
+    <p v-if="toast && !open" class="toast cased" role="status">{{ toast }}</p>
   </Transition>
 </template>
 <style scoped>
@@ -124,7 +136,7 @@ addEventListener("paste", (e) => {
 }
 .left-enter-active,
 .right-enter-active {
-  transition: transform 0.18s var(--ease), opacity 0.12s;
+  transition: transform 0.26s var(--ease), opacity 0.14s;
 }
 .left-leave-active,
 .right-leave-active {
@@ -132,24 +144,21 @@ addEventListener("paste", (e) => {
 }
 .left-enter-from,
 .left-leave-to {
-  transform: translateX(-20px);
+  transform: translateX(-28px);
   opacity: 0;
 }
 .right-enter-from,
 .right-leave-to {
-  transform: translateX(20px);
+  transform: translateX(28px);
   opacity: 0;
 }
 .toast {
-  position: absolute;
+  position: absolute !important;
   left: 50%;
   top: 3rem;
   margin: 0;
   max-width: 34rem;
-  padding: 0.625rem 1rem;
-  background: var(--panel);
-  border-radius: 6px;
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.5);
+  padding: 0.75rem 1.5rem;
   transform: translateX(-50%);
   text-wrap: balance;
   text-align: center;

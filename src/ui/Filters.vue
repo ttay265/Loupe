@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { check, rows, setTolerance, tab } from "../state/check";
+import { check, rows, tab } from "../state/check";
 import { maxUsefulItemLevel } from "@/web/price-check/filters/common";
 import type { FilterNumeric } from "@/web/price-check/filters/interfaces";
 import { t, type Key } from "../i18n";
 import NumChip from "./NumChip.vue";
 import Seg from "./Seg.vue";
+import Tune from "./Tune.vue";
 
 const c = computed(() => check.value!);
 const f = computed(() => tab.value!.filters);
@@ -98,15 +99,10 @@ const toggles = computed(() =>
   ).filter((x): x is [Key, { disabled: boolean }] => Boolean(x[1])),
 );
 
-const STEPS = [0, 5, 10, 15, 20, 30, 40];
-const canTune = computed(
-  () => c.value.active !== "base" && c.value.active !== "exact" && rows.value.some((r) => r.stat.roll),
+/** Có tab thì nút này nằm cạnh tab cho đỡ tốn một dòng. */
+const showTune = computed(
+  () => c.value.active === "unique" && rows.value.some((r) => r.stat.roll),
 );
-const tune = (dir: 1 | -1) => {
-  const now = c.value.tolerance;
-  const next = dir > 0 ? STEPS.find((s) => s > now) : STEPS.findLast((s) => s < now);
-  if (next !== undefined) setTolerance(next);
-};
 </script>
 <template>
   <div class="filters">
@@ -122,20 +118,15 @@ const tune = (dir: 1 | -1) => {
       </button>
       <button v-for="[key, x] in toggles" :key="key" type="button" class="chip" role="checkbox"
         :aria-checked="!x.disabled" :class="{ on: !x.disabled }" @click="x.disabled = !x.disabled">{{ t(key) }}</button>
-      <span v-if="canTune" class="tune" :title="t('tolerance.hint')" @wheel.prevent.stop="tune($event.deltaY > 0 ? 1 : -1)">
-        {{ t("tolerance") }}
-        <button type="button" :disabled="c.tolerance <= STEPS[0]" aria-label="−" @click="tune(-1)">−</button>
-        <b>{{ c.tolerance }}%</b>
-        <button type="button" :disabled="c.tolerance >= STEPS.at(-1)!" aria-label="+" @click="tune(1)">+</button>
-      </span>
+      <Tune v-if="showTune" />
     </div>
   </div>
 </template>
 <style scoped>
 .filters {
   display: grid;
-  gap: 0.375rem;
-  padding: 0.5rem 1rem 0.25rem;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 0.375rem;
 }
 .chips {
   display: flex;
@@ -144,10 +135,11 @@ const tune = (dir: 1 | -1) => {
   align-items: center;
 }
 .chip {
-  height: 1.75rem;
-  padding: 0 0.625rem;
-  border-radius: 4px;
+  height: calc(1.9375 * var(--fs));
+  padding: 0 0.75rem;
+  border-radius: 6px;
   background: var(--sunk);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
   color: var(--soft);
 }
 .chip:hover {
@@ -156,31 +148,5 @@ const tune = (dir: 1 | -1) => {
 .chip.on {
   background: var(--mint-dim);
   color: var(--text);
-}
-.tune {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  color: var(--faint);
-}
-.tune b {
-  font-weight: 600;
-  color: var(--text);
-  min-width: 2rem;
-  text-align: center;
-}
-.tune button {
-  width: 1.25rem;
-  height: 1.5rem;
-  text-align: center;
-  border-radius: 3px;
-  color: var(--soft);
-}
-.tune button:hover:not(:disabled) {
-  background: var(--raised);
-}
-.tune button:disabled {
-  opacity: 0.35;
 }
 </style>

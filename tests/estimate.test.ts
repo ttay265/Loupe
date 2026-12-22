@@ -41,4 +41,31 @@ describe("estimate", () => {
     expect(e.low).toBeLessThanOrEqual(e.fair);
     expect(e.fair).toBeLessThanOrEqual(e.high);
   });
+
+  // Twilight Reliquary Key: 8 người treo 1 chaos, 8 người treo 1 div
+  const key = q(...Array(8).fill(10.7), ...Array(8).fill(303));
+
+  it("hai nhóm giá cách xa thì không gộp làm một khoảng", () => {
+    const e = estimate(key)!;
+    expect(e.high).toBeCloseTo(10.7);
+    expect(e.next).toEqual({ ex: 303, count: 8 });
+    expect(e.confidence).toBe("medium");
+  });
+
+  it("giá tham khảo xác nhận nhóm rẻ là thật", () => {
+    const e = estimate(key, 11.7)!;
+    expect(e.fair).toBeCloseTo(10.7);
+    expect(e.bait.size).toBe(0);
+    expect(e.confidence).toBe("high");
+  });
+
+  it("giá tham khảo khớp nhóm đắt thì nhóm rẻ là mồi", () => {
+    const e = estimate(key, 280)!;
+    expect(e.fair).toBeCloseTo(303);
+    expect(e.bait.size).toBe(8);
+  });
+
+  it("giá tham khảo không khớp nhóm nào thì bỏ qua nó", () => {
+    expect(estimate(key, 5000)!.fair).toBeCloseTo(10.7);
+  });
 });

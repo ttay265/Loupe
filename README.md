@@ -21,6 +21,8 @@ Lần chạy đầu, Loupe đọc league, phím tắt và tên tài khoản từ
 | `Shift + Space` | Mở lại món vừa check, danh sách đã check, cài đặt |
 | `Esc` hoặc bấm ra ngoài | Trả chuột về game |
 
+Chữ nhỏ hay to quá thì kéo **Cỡ chữ** trong cài đặt; **Cỡ panel** phóng cả khung. Panel cũng tự lớn theo chiều cao màn hình.
+
 Có sáu màu nền trong cài đặt. "Than ấm" và "Đọc khuya" ít ánh xanh nhất, hợp khi chơi đêm. Muốn thêm theme: chép một khối trong `src/themes.css`, đổi tên, rồi khai báo ở `THEMES` (`shared/bridge.ts`) và `src/i18n.ts`.
 
 ## Ba kiểu check
@@ -33,7 +35,7 @@ Currency, gem, waystone, tablet cũng tra được, với giao diện đơn gi�
 
 ## Con số ước tính tính thế nào
 
-Loupe lấy các listing rẻ nhất, gộp món trùng của cùng người bán, bỏ vài món đầu nếu rẻ hơn hẳn phần còn lại (hơn 1.8 lần), rồi đọc 12 người bán tiếp theo: mức nên treo là phân vị 35%, khoảng gợi ý là 10% tới 70%. Đây là giá người bán đòi, không phải giá đã bán được.
+Loupe lấy các listing rẻ nhất, gộp món trùng của cùng người bán, bỏ vài món đầu nếu rẻ hơn hẳn phần còn lại (hơn 1.8 lần), rồi đọc 12 người bán tiếp theo: mức nên treo là phân vị 35%, khoảng gợi ý là 10% tới 70%. Nếu giá nhảy vọt giữa chừng (hơn 2.5 lần) thì chỉ tính nhóm rẻ nhất và báo riêng mức kế tiếp. Với hàng giống hệt nhau như key, rune, currency, Loupe đối chiếu thêm với poe.ninja để biết nhóm nào là giá thật. Đây là giá người bán đòi, không phải giá đã bán được.
 
 ## Khi có lỗi
 

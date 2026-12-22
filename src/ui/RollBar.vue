@@ -56,8 +56,8 @@ i {
 }
 .rail,
 .want {
-  height: 3px;
-  margin-top: -1.5px;
+  height: 4px;
+  margin-top: -2px;
   border-radius: 2px;
 }
 .rail {
@@ -65,26 +65,29 @@ i {
   background: var(--line);
 }
 .want {
-  background: var(--mint);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mint) 55%, var(--line)), var(--mint));
 }
 .mine {
   width: 2px;
-  height: 9px;
-  margin: -4.5px 0 0 -1px;
+  height: 11px;
+  margin: -5.5px 0 0 -1px;
+  border-radius: 1px;
   background: var(--text);
 }
 .grip {
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
   border-radius: 50%;
   background: var(--panel);
   border: 2px solid var(--mint);
   opacity: 0;
-  transition: opacity 0.12s;
+  scale: 0.5;
+  transition: opacity 0.14s, scale 0.18s var(--ease);
 }
 .bar:hover .grip,
 .bar:active .grip {
   opacity: 1;
+  scale: 1;
 }
 </style>

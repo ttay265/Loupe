@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { bridge } from "../shims/bridge";
 import { check, listings, selectTab } from "../state/check";
 import { divInEx, loadRates, ratesState } from "../shims/Prices";
 import { formatAmount } from "../logic/money";
-import { settings } from "../state/settings";
+import { settings, viewport } from "../state/settings";
 import { t } from "../i18n";
 import Filters from "./Filters.vue";
 import Flyout from "./Flyout.vue";
@@ -15,48 +15,90 @@ import ModList from "./ModList.vue";
 import NamePlate from "./NamePlate.vue";
 import SettingsView from "./SettingsView.vue";
 import Verdict from "./Verdict.vue";
+import { toneOf } from "./tone";
+import Tune from "./Tune.vue";
 
 const view = defineModel<"item" | "home" | "settings">("view", { required: true });
-const props = defineProps<{ side: "left" | "right"; width: number }>();
+const props = defineProps<{
+  side: "left" | "right";
+  width: number;
+  unit: number;
+  /** Con trỏ đang ở đâu theo chiều dọc: panel mở ngang tầm đó cho đỡ phải với. */
+  anchor: number;
+  interactive: boolean;
+}>();
+const emit = defineEmits<{ placed: [{ top: number; height: number }] }>();
 
-const hot = ref<string | null>(null);
-const hotListing = computed(() => listings.value.find((l) => l.id === hot.value && l.item));
-watch(check, () => (hot.value = null));
+const hot = ref<string[]>([]);
+const hotListing = computed(() =>
+  hot.value.length === 1
+    ? listings.value.find((l) => l.id === hot.value[0] && l.item)
+    : undefined,
+);
+watch(check, () => (hot.value = []));
+
+const card = ref<HTMLElement>();
+const top = ref(0);
+const settled = ref(false);
+function place() {
+  const el = card.value;
+  if (!el) return;
+  const gap = props.unit * 0.75;
+  const height = el.offsetHeight;
+  const lowest = viewport.value.h - gap - height;
+  top.value = Math.round(Math.max(gap, Math.min(lowest, props.anchor - props.unit * 12)));
+  emit("placed", { top: top.value, height });
+}
+const watcher = new ResizeObserver(place);
+onMounted(() => {
+  watcher.observe(card.value!);
+  place();
+  requestAnimationFrame(() => (settled.value = true));
+});
+onBeforeUnmount(() => watcher.disconnect());
+watch([() => props.anchor, check, viewport], () => void nextTick(place));
 
 function back() {
   view.value = view.value === "settings" && check.value ? "item" : "home";
 }
+const inner = computed(() => props.width - 2);
 </script>
 <template>
   <div class="dock" :class="side">
-    <div class="panel" :style="{ width: `${width}px` }">
+    <div ref="card" class="card cased" :class="{ settled }"
+      :style="{ translate: `0 ${top}px`, '--tone': toneOf(view === 'item' ? check?.item : undefined) }">
       <nav>
-        <button v-if="view !== 'home'" type="button" :title="t('nav.back')" :aria-label="t('nav.back')" @click="back"><Icon name="back" /></button>
+        <button v-if="view !== 'home'" type="button" :title="t('nav.back')" :aria-label="t('nav.back')" @click="back"><Icon name="back" :size="18" /></button>
         <span class="league">{{ settings.leagueId ?? "Loupe" }}</span>
         <span v-if="divInEx" class="rate">{{ t("rate", { n: formatAmount(divInEx) }) }}</span>
         <button v-else-if="ratesState === 'failed'" type="button" class="link rate" @click="loadRates(true)">{{ t("rate.failed") }}</button>
         <button type="button" class="end" :title="t('nav.settings')" :aria-label="t('nav.settings')"
-          @click="view = view === 'settings' ? (check ? 'item' : 'home') : 'settings'"><Icon name="gear" /></button>
-        <button type="button" :title="t('nav.close')" :aria-label="t('nav.close')" @click="bridge().focusGame()"><Icon name="close" /></button>
+          @click="view = view === 'settings' ? (check ? 'item' : 'home') : 'settings'"><Icon name="gear" :size="18" /></button>
+        <button type="button" :title="t('nav.close')" :aria-label="t('nav.close')" @click="bridge().focusGame()"><Icon name="close" :size="18" /></button>
       </nav>
 
       <SettingsView v-if="view === 'settings'" />
       <Home v-else-if="view === 'home' || !check" @open="view = 'item'" />
       <template v-else>
         <NamePlate />
-        <Verdict :hot="hot" :width="width" @hover="hot = $event" />
+        <Verdict :hot="hot" :width="inner" :unit="unit" @hover="hot = $event" @settings="view = 'settings'" />
         <div class="body">
           <div v-if="check.tabs.length > 1" class="tabs" role="tablist">
             <button v-for="x in check.tabs" :key="x.id" type="button" role="tab" :aria-selected="x.id === check.active"
               :class="{ on: x.id === check.active }" @click="selectTab(x.id)">{{ t(`tab.${x.id}`) }}</button>
+            <Tune v-if="check.active === 'mods'" />
           </div>
+          <div v-else class="edge" />
           <Filters :key="check.raw + check.active" />
           <ModList :key="check.raw + check.active" />
-          <Listings :hot="hot" @hover="hot = $event" @settings="view = 'settings'" />
+          <Listings :hot="hot" @hover="hot = $event" />
         </div>
+        <p v-if="!interactive && settings.peekKey" class="hint">{{ t("peek.hint", { key: settings.peekMod }) }}</p>
       </template>
     </div>
-    <Flyout v-if="view === 'item' && hotListing" class="flyout" :listing="hotListing" />
+    <Transition name="fly">
+      <Flyout v-if="view === 'item' && hotListing" class="flyout" :listing="hotListing" />
+    </Transition>
   </div>
 </template>
 <style scoped>
@@ -64,41 +106,47 @@ function back() {
   position: absolute;
   inset: 0;
 }
-.panel {
-  height: 100%;
+.card {
+  position: absolute;
+  inset: 0 0 auto;
+  max-height: calc(100% - 1.5rem);
   display: flex;
   flex-direction: column;
-  background: var(--panel);
-  box-shadow: 0 0 24px rgb(0 0 0 / 0.55);
-  pointer-events: auto;
   overflow: hidden;
+  pointer-events: auto;
+  background: radial-gradient(130% 15rem at 12% 0, color-mix(in srgb, var(--tone) 17%, transparent), transparent 75%),
+    var(--panel);
+}
+.card.settled {
+  transition: translate 0.28s var(--ease);
 }
 nav {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  height: 2.25rem;
+  gap: 0.875rem;
+  height: 2.75rem;
   flex: none;
-  padding: 0 0.5rem 0 1rem;
+  padding: 0.25rem 0.875rem 0 1.25rem;
   color: var(--soft);
 }
 nav button:not(.link) {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: 5px;
+  transition: background-color 0.14s, color 0.14s;
 }
 nav button:not(.link):hover {
-  background: var(--raised);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
   color: var(--text);
 }
 nav button:first-child {
   margin-left: -0.5rem;
-  margin-right: -0.375rem;
+  margin-right: -0.5rem;
 }
 nav button:last-child {
-  margin-left: -0.5rem;
+  margin-left: -0.625rem;
 }
 .league {
   white-space: nowrap;
@@ -113,35 +161,56 @@ nav button:last-child {
   margin-left: auto;
 }
 .body {
-  flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  mask-image: linear-gradient(black calc(100% - 1.25rem), transparent);
 }
 .body > * {
   flex-shrink: 0;
 }
+.edge {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent);
+}
 .tabs {
   display: flex;
-  gap: 1.25rem;
-  padding: 0.25rem 1rem 0;
+  gap: 1.5rem;
+  align-items: baseline;
+  padding: 0 1.25rem;
   border-bottom: 1px solid var(--line);
-  background: var(--sunk);
 }
-.tabs button {
-  padding: 0.375rem 0 0.4375rem;
+.tabs button[role] {
+  position: relative;
+  padding: 0.375rem 0 0.5625rem;
+  font: 500 calc(1.25 * var(--fs)) / 1.2 "Grenze", serif;
   color: var(--soft);
-  font-size: 0.875rem;
-  box-shadow: inset 0 0 0 transparent;
-  transition: box-shadow 0.15s, color 0.12s;
+  transition: color 0.14s;
 }
-.tabs button:hover {
-  color: var(--text);
+.tabs button[role]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--mint);
+  scale: 0 1;
+  transition: scale 0.22s var(--ease);
 }
+.tabs button[role]:hover,
 .tabs button.on {
   color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--mint);
+}
+.tabs button.on::after {
+  scale: 1;
+}
+.hint {
+  margin: 0;
+  padding: 0.5rem 1.25rem 0.75rem;
+  flex: none;
+  text-align: center;
+  color: var(--faint);
+  background: color-mix(in srgb, var(--sunk) 55%, var(--panel));
 }
 /* nằm ngoài luồng bố cục để panel không xê dịch khi hiện ra */
 .flyout {
@@ -151,9 +220,15 @@ nav button:last-child {
   pointer-events: none;
 }
 .right .flyout {
-  right: calc(100% + 0.5rem);
+  right: calc(100% + 0.625rem);
 }
 .left .flyout {
-  left: calc(100% + 0.5rem);
+  left: calc(100% + 0.625rem);
+}
+.fly-enter-active {
+  transition: opacity 0.12s;
+}
+.fly-enter-from {
+  opacity: 0;
 }
 </style>

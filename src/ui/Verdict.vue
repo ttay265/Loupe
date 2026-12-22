@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { bridge } from "../shims/bridge";
-import { check, listings, ninja, search, stale, verdict } from "../state/check";
+import { listings, ninja, search, stale, verdict } from "../state/check";
 import { rates } from "../shims/Prices";
 import { formatAmount, formatMoney, humanMoney } from "../logic/money";
 import { settings } from "../state/settings";
 import { t } from "../i18n";
+import Orb from "./Orb.vue";
 import PriceStrip from "./PriceStrip.vue";
+import Trouble from "./Trouble.vue";
 
-defineProps<{ hot: string | null; width: number }>();
-defineEmits<{ hover: [string | null] }>();
+defineProps<{ hot: string[]; width: number; unit: number }>();
+defineEmits<{ hover: [string[]]; settings: [] }>();
 
 const say = (ex: number) => formatMoney(humanMoney(ex, rates.value, settings.coreCurrency));
 const price = computed(() => {
@@ -24,13 +26,15 @@ const advice = computed(() => {
   const v = verdict.value;
   if (!v) return "";
   const [low, high] = [say(v.low), say(v.high)];
-  return low === high ? t("verdict.flat") : t("verdict.fast", { low, high });
+  return low === high || v.high < v.low * 1.07 ? t("verdict.flat") : t("verdict.fast", { low, high });
 });
 const basis = computed(() => {
   const v = verdict.value;
   if (!v) return "";
-  const text = t(`verdict.${v.confidence}`, { n: v.used });
-  return v.bait.size ? `${text} ${t("verdict.bait", { n: v.bait.size })}` : text;
+  const out = [t(`verdict.${v.confidence}`, { n: v.used })];
+  if (v.bait.size) out.push(t("verdict.bait", { n: v.bait.size }));
+  if (v.next) out.push(t("verdict.next", { n: v.next.count, price: say(v.next.ex) }));
+  return out.join(" ");
 });
 const ninjaText = computed(() => {
   const n = ninja.value;
@@ -39,80 +43,147 @@ const ninjaText = computed(() => {
     ? t("verdict.ninjaCount", { price: say(n.ex), n: n.listings })
     : t("verdict.ninja", { price: say(n.ex) });
 });
+const working = computed(() => search.phase === "searching" || search.phase === "waiting");
 const settled = computed(() => search.phase === "done" && !stale.value);
+const stuck = computed(() => search.phase === "failed" || (settled.value && !listings.value.length));
+
+// Con số trượt từ giá cũ sang giá mới thay vì nhảy.
+const shown = ref(price.value?.amount ?? 0);
+let raf = 0;
+watch(price, (to, was) => {
+  cancelAnimationFrame(raf);
+  if (!to) return;
+  const from = was && was.unit === to.unit ? shown.value : to.amount * 0.6;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return void (shown.value = to.amount);
+  const t0 = performance.now();
+  const run = (now: number) => {
+    const p = Math.min(1, (now - t0) / 420);
+    shown.value = from + (to.amount - from) * (1 - (1 - p) ** 3);
+    if (p < 1) raf = requestAnimationFrame(run);
+    else shown.value = to.amount;
+  };
+  raf = requestAnimationFrame(run);
+});
+onBeforeUnmount(() => cancelAnimationFrame(raf));
 </script>
 <template>
-  <section class="verdict" :key="check!.raw">
-    <div class="line">
-      <p v-if="price" class="price num" :class="{ dim: stale }">
-        {{ formatAmount(price.amount) }}<small>{{ price.unit }}</small>
-        <span v-if="also">{{ also }}</span>
-      </p>
-      <p v-else class="price num empty">
-        {{ settled && !listings.length ? "–" : search.phase === "failed" ? "–" : "…" }}
-      </p>
-      <div class="say">
-        <template v-if="price">
-          <p>{{ advice }}</p>
-          <p class="basis" :class="verdict!.confidence">{{ basis }}</p>
-        </template>
-        <p v-else-if="settled && listings.length" class="basis">{{ t("verdict.none") }}</p>
-        <button v-if="ninjaText" type="button" class="link" @click="bridge().openExternal(ninja!.url)">
-          {{ ninjaText }}
-        </button>
-      </div>
+  <section class="verdict">
+    <Trouble v-if="stuck" @settings="$emit('settings')" />
+    <div v-if="!stuck || ninjaText" class="line" :class="{ alone: stuck }">
+      <Transition v-if="!stuck" name="swap" mode="out-in" type="transition">
+        <div v-if="price" class="price num" :class="{ dim: stale }">
+          <Orb :currency="price.unit" class="coin" />
+          <p><b>{{ formatAmount(shown) }}</b><small>{{ price.unit }}</small><span v-if="also">{{ also }}</span></p>
+        </div>
+        <p v-else-if="working" class="price num wait">{{ t("verdict.looking") }}</p>
+        <p v-else-if="search.phase === 'idle'" class="price num wait still">{{ t("verdict.idle") }}</p>
+        <p v-else class="price num wait still">{{ t("verdict.unknown") }}</p>
+      </Transition>
+      <Transition name="swap">
+        <div v-if="price || ninjaText || (settled && listings.length)" class="say" :class="{ dim: stale }">
+          <template v-if="price">
+            <p>{{ advice }}</p>
+            <p class="basis" :class="verdict!.confidence">{{ basis }}</p>
+          </template>
+          <p v-else-if="settled && listings.length" class="basis">{{ t("verdict.none") }}</p>
+          <button v-if="ninjaText" type="button" class="link" @click="bridge().openExternal(ninja!.url)">{{ ninjaText }}</button>
+        </div>
+      </Transition>
     </div>
-    <PriceStrip :hot="hot" :width="width" @hover="$emit('hover', $event)" />
+    <PriceStrip v-if="!stuck" :hot="hot" :width="width" :unit="unit" @hover="$emit('hover', $event)" />
   </section>
 </template>
 <style scoped>
 .verdict {
-  padding-top: 0.25rem;
-  background: linear-gradient(var(--panel), var(--sunk) 65%);
+  padding: 0.75rem 0 0.5rem;
 }
 .line {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0 1rem;
-  min-height: 4.25rem;
+  gap: 1.25rem;
+  padding: 0 1.25rem;
+  min-height: calc(5.6 * var(--fs));
+  padding-bottom: 0.375rem;
+}
+.line.alone {
+  min-height: 0;
 }
 .price {
   margin: 0;
   flex: none;
-  min-width: 6.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 600;
-  font-size: 3rem;
   line-height: 1;
+  transition: opacity 0.25s;
+}
+.price p {
+  margin: 0;
+}
+.price b {
+  font-size: calc(3.5 * var(--fs));
+  font-weight: 600;
   font-variant-numeric: lining-nums proportional-nums;
-  color: var(--brass);
-  transition: opacity 0.2s;
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--brass) 45%, white) 15%,
+    var(--brass) 48%,
+    color-mix(in srgb, var(--brass) 72%, black) 90%
+  );
+  background-clip: text;
+  color: transparent;
 }
 .price small {
-  font-size: 1.375rem;
-  margin-left: 0.25rem;
+  font-size: calc(1.5 * var(--fs));
+  margin-left: 0.3rem;
+  color: var(--brass);
 }
 .price span {
   display: block;
-  font: 500 0.8125rem/1.2 "Archivo Variable", sans-serif;
+  margin-top: 0.125rem;
+  font: 500 calc(0.875 * var(--fs)) / 1.2 "Archivo Variable", sans-serif;
   color: var(--soft);
 }
-.price.dim {
+.coin {
+  font-size: calc(1.9 * var(--fs));
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.45));
+}
+.wait {
+  font-size: calc(1.625 * var(--fs));
+  color: var(--soft);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+.wait.still {
+  animation: none;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.55;
+  }
+}
+.dim {
   opacity: 0.45;
 }
-.price.empty {
-  color: var(--faint);
+.say {
+  transition: opacity 0.25s;
+  text-wrap: pretty;
 }
 .say p {
-  margin: 0;
-}
-.say {
-  text-wrap: pretty;
+  margin: 0 0 0.125rem;
 }
 .basis {
   color: var(--soft);
 }
 .basis.low {
   color: var(--warn);
+}
+.swap-enter-active,
+.swap-leave-active {
+  transition: opacity 0.16s;
+}
+.swap-enter-from,
+.swap-leave-to {
+  opacity: 0;
 }
 </style>

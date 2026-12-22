@@ -49,30 +49,39 @@ const unknown = computed(() => check.value!.item.unknownModifiers);
 </template>
 <style scoped>
 .mods {
-  padding: 0.25rem 0 0.5rem;
+  padding: 0.25rem 0 0.75rem;
 }
 section + section {
   margin-top: 0.375rem;
 }
 h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin: 0;
-  padding: 0.125rem 1rem 0;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--faint);
+  padding: 0.25rem 1.25rem 0.0625rem;
+  font: 500 calc(1.0938 * var(--fs)) / 1.3 "Grenze", serif;
+  color: var(--soft);
+}
+h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
 }
 h2 span {
-  margin-left: 0.25rem;
+  margin-left: -0.375rem;
+  color: var(--faint);
 }
 .unknown {
-  margin: 0.5rem 1rem 0;
+  margin: 0.5rem 1.25rem 0;
   color: var(--warn);
 }
 .more {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.375rem 1rem;
+  padding: 0.375rem 1.25rem;
   color: var(--faint);
 }
 .more:hover {

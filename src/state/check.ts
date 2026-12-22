@@ -124,6 +124,7 @@ export const verdict = computed<Estimate | null>(() =>
     listings.value
       .filter((l) => l.ex !== undefined && !l.mine)
       .map((l) => ({ id: l.id, ex: l.ex! })),
+    isBulk.value ? ninja.value?.ex : undefined,
   ),
 );
 
@@ -231,7 +232,7 @@ async function loadNinja(item: ParsedItem) {
     kind && item.info.unique
       ? await ninjaUnique(kind, item.info.refName, item.info.unique.base, Boolean(item.isCorrupted))
       : tag
-        ? await ninjaCurrency(tag)
+        ? await ninjaCurrency(tag, item.info.refName, item.info.craftable?.category)
         : null;
   if (check.value?.item === item) ninja.value = price;
 }

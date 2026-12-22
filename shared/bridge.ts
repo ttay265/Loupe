@@ -27,7 +27,10 @@ export interface Settings {
 
   restoreClipboard: boolean;
   copyDelay: number;
+  /** Cỡ cả panel, nhân thêm với mức tự chỉnh theo màn hình. */
   scale: number;
+  /** Chỉ cỡ chữ. */
+  textScale: number;
   theme: Theme;
   gpu: boolean;
 }
@@ -51,6 +54,7 @@ export const defaultSettings = (): Settings => ({
   restoreClipboard: false,
   copyDelay: 48,
   scale: 1,
+  textScale: 1,
   theme: "verdigris",
   gpu: true,
 });
@@ -101,7 +105,8 @@ export interface Bridge {
     url: string,
     init?: { method?: string; headers?: Record<string, string>; body?: string },
   ): Promise<ProxyResponse>;
-  trackArea(area: TrackArea): void;
+  /** `update`: chỉ đổi khung của lần xem nhanh đang chạy, không bắt đầu lần mới. */
+  trackArea(area: TrackArea, update?: boolean): void;
   focusGame(): void;
   openExternal(url: string): void;
   login(): Promise<void>;

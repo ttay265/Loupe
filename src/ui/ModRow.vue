@@ -63,10 +63,10 @@ function addOther() {
 <style scoped>
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1.625rem auto;
+  grid-template-columns: minmax(0, 1fr) calc(1.75 * var(--fs)) auto;
   align-items: center;
   column-gap: 0.5rem;
-  padding: 0.1875rem 1rem;
+  padding: 0.1875rem 1.25rem;
 }
 .row:hover {
   background: color-mix(in srgb, var(--text) 4%, transparent);
@@ -74,16 +74,16 @@ function addOther() {
 .pick {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  min-height: 1.5rem;
+  gap: 0.625rem;
+  min-height: calc(1.6875 * var(--fs));
   padding: 0.1875rem 0;
   min-width: 0;
 }
 .box {
   flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 1px;
+  width: calc(1.0625 * var(--fs));
+  height: calc(1.0625 * var(--fs));
+  margin-top: calc(0.09 * var(--fs));
   display: grid;
   place-items: center;
   border: 1.5px solid var(--line);
@@ -109,7 +109,7 @@ function addOther() {
 }
 em {
   font-style: normal;
-  font-size: 0.75rem;
+  font-size: 0.875em;
   margin-left: 0.375rem;
   color: var(--faint);
 }
@@ -128,7 +128,7 @@ em.corrupted {
   text-align: right;
 }
 .tier sup {
-  font-size: 0.625rem;
+  font-size: 0.7em;
   font-weight: 500;
   margin-left: 1px;
   line-height: 0;
@@ -147,8 +147,9 @@ label {
   display: flex;
   align-items: center;
   background: var(--sunk);
-  border-radius: 3px;
-  height: 1.5rem;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+  height: calc(1.6875 * var(--fs));
 }
 label:focus-within {
   box-shadow: inset 0 0 0 1.5px var(--mint);
@@ -161,7 +162,7 @@ label button:not(:disabled):hover {
   color: var(--mint);
 }
 input {
-  width: 2.75rem;
+  width: calc(3 * var(--fs));
   background: none;
   border: 0;
   outline: 0;
@@ -174,7 +175,7 @@ input {
 }
 .slider {
   grid-column: 1 / 2;
-  margin: -0.25rem 0 0 1.5rem;
+  margin: -0.1875rem 0 0 calc(1.0625 * var(--fs) + 0.625rem);
 }
 .row:not(.on) .slider {
   opacity: 0.4;

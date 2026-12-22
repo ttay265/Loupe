@@ -120,7 +120,9 @@ export class Overlay {
 
   // ---- xem nhanh: panel sống theo con trỏ ----
 
-  trackArea(opts: TrackArea) {
+  trackArea(opts: TrackArea, update = false) {
+    // Người dùng đã ghim panel hoặc đã đóng nó thì khung mới không còn ý nghĩa.
+    if (update && !this.track) return;
     // uIOhook báo tọa độ pixel thật, còn renderer nói bằng DIP.
     const win = process.platform === "win32";
     this.track = {

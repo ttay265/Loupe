@@ -6,14 +6,16 @@ import App from "./App.vue";
 import { bridge } from "./shims/bridge";
 import { loadRates } from "./shims/Prices";
 import { loadLeagues } from "./state/leagues";
-import { initSettings, settings } from "./state/settings";
+import { initSettings, rem, settings } from "./state/settings";
 
 if (import.meta.env.MODE === "preview-ui") await import("../tests/mock/bridge");
 
 const boot = await bridge().boot();
 initSettings(boot.settings);
 watchEffect(() => {
-  document.documentElement.style.fontSize = `${16 * settings.scale}px`;
+  const root = document.documentElement;
+  root.style.fontSize = `${rem.value}px`;
+  root.style.setProperty("--text-scale", String(settings.textScale));
   document.documentElement.dataset.theme = settings.theme;
   document.documentElement.lang = settings.uiLang;
   Luxon.defaultLocale = settings.uiLang;

@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { formatMoney, humanMoney, toEx } from "../src/logic/money";
-import { loadRates, primaryInEx, rates, ratesFromNinja } from "../src/shims/Prices";
+import { exchangeType, loadRates, primaryInEx, rates, ratesFromNinja } from "../src/shims/Prices";
 import { settings } from "../src/state/settings";
 import { net } from "./setup";
 import { mockTrade } from "./mock/trade";
@@ -87,4 +87,15 @@ it("poe.ninja tắt thì lấy tỷ giá từ sàn currency của trang trade", 
   expect(net.calls.some((c) => c.url.includes("poe.ninja"))).toBe(false);
   expect(rates.value.get("divine")).toBeGreaterThan(250);
   expect(rates.value.get("divine")).toBeLessThan(400);
+});
+
+it("tìm đúng mục poe.ninja cho từng loại hàng", () => {
+  expect(exchangeType("Twilight Reliquary Key", "VaultKey")).toBe("Fragments");
+  expect(exchangeType("Simulacrum Splinter", "Currency")).toBe("Fragments");
+  expect(exchangeType("Greater Iron Rune", "SoulCore")).toBe("Runes");
+  expect(exchangeType("Soul Core of Azcapa", "SoulCore")).toBe("SoulCores");
+  expect(exchangeType("Owl Idol", "SoulCore")).toBe("Idols");
+  expect(exchangeType("Perfect Essence of Haste", "Currency")).toBe("Essences");
+  expect(exchangeType("Liquid Verisium", "Currency")).toBe("Verisium");
+  expect(exchangeType("Divine Orb", "Currency")).toBe("Currency");
 });

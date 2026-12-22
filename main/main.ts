@@ -73,7 +73,7 @@ void app.whenReady().then(() => {
     saveSettings(next);
     hotkeys.update(next);
   });
-  ipcMain.on("track", (_, area: TrackArea) => overlay.trackArea(area));
+  ipcMain.on("track", (_, area: TrackArea, update?: boolean) => overlay.trackArea(area, update));
   ipcMain.on("focus-game", () => overlay.toGame());
   ipcMain.on("open", (_, url: string) => openExternal(url));
   ipcMain.on("restart", restart);

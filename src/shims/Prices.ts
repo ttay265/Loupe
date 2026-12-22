@@ -246,10 +246,29 @@ export async function ninjaUnique(
   return line ? toNinjaPrice(line, unit, league) : null;
 }
 
-/** Currency, rune, omen... chỉ tra trong mục Currency đã tải sẵn. */
-export async function ninjaCurrency(tag: string): Promise<NinjaPrice | null> {
+/** Mục của poe.ninja chứa món hàng này, đoán theo loại và tên. */
+export function exchangeType(name: string, category?: string): string {
+  if (category?.startsWith("Uncut")) return "UncutGems";
+  if (category === "Omen" || /^Omen /.test(name)) return "Ritual";
+  if (/ Idol$|^Idol /.test(name)) return "Idols";
+  if (/Soul Core/.test(name)) return "SoulCores";
+  if (category === "SoulCore") return "Runes";
+  if (/Essence/.test(name)) return "Essences";
+  if (/Liquid (?!Verisium)/.test(name)) return "Delirium";
+  if (/Catalyst$/.test(name)) return "Breach";
+  if (/(Collarbone|Jawbone|Rib|Cranium|Vertebrae)$/.test(name)) return "Abyss";
+  if (/Verisium|Alloy$|Flux/.test(name)) return "Verisium";
+  if (/Splinter$/.test(name) || (category && category !== "Currency")) return "Fragments";
+  return "Currency";
+}
+
+export async function ninjaCurrency(
+  tag: string,
+  name: string,
+  category?: string,
+): Promise<NinjaPrice | null> {
   const league = settings.leagueId;
-  const data = await ninja<ExchangeOverview>("exchange", "Currency");
+  const data = await ninja<ExchangeOverview>("exchange", exchangeType(name, category));
   const unit = data && primaryInEx(data.core);
   const line = data?.lines.find((l) => l.id === tag) as
     | (ExchangeOverview["lines"][number] & { sparkLine?: Spark })

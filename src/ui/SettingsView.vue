@@ -35,6 +35,17 @@ const gpuAtStart = settings.gpu;
       </button>
     </div>
 
+    <label class="row"><span>{{ t("set.text") }}</span>
+      <span class="slide">
+        <input v-model.number="settings.textScale" type="range" min="0.85" max="1.4" step="0.05" />
+        <b>{{ Math.round(settings.textScale * 100) }}%</b>
+      </span>
+    </label>
+    <div class="row"><span>{{ t("set.scale") }}</span>
+      <Seg v-model="settings.scale" :options="[0.85, 1, 1.15, 1.3].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))" />
+    </div>
+
+    <hr />
     <label class="row"><span>{{ t("set.league") }}</span>
       <select v-model="settings.leagueId" class="btn"><option v-for="l in names" :key="l" :value="l">{{ l }}</option></select>
     </label>
@@ -74,9 +85,6 @@ const gpuAtStart = settings.gpu;
     <div class="row"><span>{{ t("set.lang") }}</span>
       <Seg v-model="settings.uiLang" :options="[{ value: 'vi', label: 'Tiếng Việt' }, { value: 'en', label: 'English' }]" />
     </div>
-    <div class="row"><span>{{ t("set.scale") }}</span>
-      <Seg v-model="settings.scale" :options="[0.85, 1, 1.15, 1.3].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))" />
-    </div>
     <label class="row"><span>{{ t("set.account") }}<small>{{ t("set.account.hint") }}</small></span>
       <input v-model.lazy.trim="settings.accountName" class="field" spellcheck="false" />
     </label>
@@ -92,13 +100,13 @@ const gpuAtStart = settings.gpu;
 </template>
 <style scoped>
 .settings {
-  padding: 0.75rem 1rem 1rem;
+  padding: 0.25rem 1.25rem 1.25rem;
   overflow-y: auto;
   flex: 1;
 }
 h1 {
-  margin: 0 0 0.5rem;
-  font: 600 1.375rem/1.2 "Grenze", serif;
+  margin: 0 0 0.625rem;
+  font: 600 calc(1.5 * var(--fs)) / 1.2 "Grenze", serif;
 }
 .themes {
   display: grid;
@@ -134,26 +142,37 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 2.25rem;
+  min-height: calc(2.5 * var(--fs));
 }
 .row.check {
   justify-content: flex-start;
   gap: 0.625rem;
-  min-height: 1.875rem;
+  min-height: calc(2.0625 * var(--fs));
 }
 .check .btn {
   margin-left: auto;
 }
 small {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.875em;
   color: var(--faint);
 }
 select.btn {
   max-width: 14rem;
 }
-select option {
-  background: var(--panel);
+.slide {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.slide input {
+  width: 11rem;
+  accent-color: var(--mint);
+}
+.slide b {
+  font-weight: 600;
+  min-width: calc(2.75 * var(--fs));
+  text-align: right;
 }
 .combo {
   display: flex;
@@ -169,7 +188,7 @@ input[type="checkbox"] {
 }
 .field {
   width: 12rem;
-  height: 1.875rem;
+  height: calc(2.125 * var(--fs));
   padding: 0 0.625rem;
   background: var(--sunk);
   border: 1px solid var(--line);

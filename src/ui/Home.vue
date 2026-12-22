@@ -46,7 +46,7 @@ function reopen(raw: string) {
 </template>
 <style scoped>
 .home {
-  padding: 0.75rem 0 1rem;
+  padding: 0.25rem 0 1.25rem;
   overflow-y: auto;
   flex: 1;
 }
@@ -54,22 +54,22 @@ header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-right: 1rem;
+  padding-right: 1.25rem;
 }
 h1 {
   margin: 0 0 0.375rem;
-  padding: 0 1rem;
-  font: 600 1.375rem/1.2 "Grenze", serif;
+  padding: 0 1.25rem;
+  font: 600 calc(1.5 * var(--fs)) / 1.2 "Grenze", serif;
 }
 .entry {
   display: flex;
   align-items: baseline;
   gap: 0.625rem;
   width: 100%;
-  padding: 0.3125rem 1rem;
+  padding: 0.4375rem 1.25rem;
 }
 .entry:hover {
-  background: var(--raised);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 16%, transparent), transparent);
 }
 .entry img {
   height: 2rem;
@@ -98,12 +98,12 @@ h1 {
 }
 .worth {
   margin-left: auto;
-  font-size: 1.0625rem;
+  font-size: calc(1.25 * var(--fs));
   color: var(--brass);
   white-space: nowrap;
 }
 .empty {
-  padding: 1rem;
+  padding: 0.75rem 1.25rem 0.5rem;
   color: var(--soft);
 }
 .empty p {
@@ -114,11 +114,11 @@ h1 {
 }
 .bad p {
   margin: 0;
-  padding: 0 1rem;
+  padding: 0 1.25rem;
   color: var(--soft);
 }
 pre {
-  margin: 0.75rem 1rem 0;
+  margin: 0.75rem 1.25rem 0;
   padding: 0.75rem;
   background: var(--sunk);
   border-radius: 4px;

@@ -49,11 +49,12 @@ const mock = {
   calls,
   world,
   fail: null as null | Awaited<ReturnType<Bridge["fetch"]>>,
-  check(text: string, price: number, opts: Partial<MockWorld> & { x?: number } = {}) {
+  check(text: string, price: number, opts: Partial<MockWorld> & { x?: number; y?: number; locked?: boolean } = {}) {
     delete world.maxFilters;
     delete world.sellers;
     Object.assign(world, { item: text, price }, opts);
-    onItem({ text, x: opts.x ?? innerWidth - 200, y: 400, locked: true });
+    onState({ attached: true, game: false, interactive: opts.locked ?? true, byKey: false });
+    onItem({ text, x: opts.x ?? innerWidth - 200, y: opts.y ?? 400, locked: opts.locked ?? true });
   },
   overlay() {
     onState({ attached: true, game: false, interactive: true, byKey: true });

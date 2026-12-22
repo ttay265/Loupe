@@ -20,9 +20,10 @@ function bump(by: number) {
 .chip {
   display: inline-flex;
   align-items: center;
-  height: 1.75rem;
-  border-radius: 4px;
+  height: calc(1.9375 * var(--fs));
+  border-radius: 6px;
   background: var(--sunk);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
   color: var(--soft);
 }
 .chip.on {

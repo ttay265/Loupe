@@ -15,42 +15,79 @@ export interface Estimate {
   /** Những món rẻ bất thường (câu giá, treo nhầm) đã bỏ qua. */
   bait: Set<string>;
   used: number;
+  /** Nhóm người bán kế tiếp, khi giá nhảy vọt sau nhóm rẻ nhất. */
+  next?: { ex: number; count: number };
   confidence: "high" | "medium" | "low";
 }
 
 const GAP = Math.log(1.8);
+/** Hai người bán liền nhau chênh hơn mức này thì thuộc hai nhóm giá khác nhau. */
+const SPLIT = Math.log(2.5);
 const LOOK = 12;
 
-export function estimate(quotes: Quote[]): Estimate | null {
+/**
+ * `hint` là giá tham khảo từ nguồn khác. Chỉ đưa vào với hàng giống hệt nhau
+ * (currency, key, rune), vì nó được quyền chọn lại nhóm giá.
+ */
+export function estimate(quotes: Quote[], hint?: number): Estimate | null {
   const sorted = quotes
     .filter((q) => Number.isFinite(q.ex) && q.ex > 0)
     .sort((a, b) => a.ex - b.ex);
   if (!sorted.length) return null;
+  const all = sorted.map((q) => Math.log(q.ex));
 
-  const from = skipBait(sorted.map((q) => Math.log(q.ex)));
-  const rest = sorted.slice(from, from + LOOK);
-  const logs = rest.map((q) => Math.log(q.ex));
+  let from = skipBait(all);
+  let to = endOfGroup(all, from);
+  const mark = hint && hint > 0 ? Math.log(hint) : undefined;
+  const off = (f: number, t: number) => Math.abs(quantile(all.slice(f, t), 0.5) - mark!);
+  if (mark !== undefined && off(from, to) > SPLIT) {
+    for (const [f, t] of groups(all))
+      if (t - f >= 2 && off(f, t) < Math.log(2) && off(f, t) < off(from, to)) [from, to] = [f, t];
+  }
 
-  const low = quantile(logs, rest.length >= 5 ? 0.1 : 0);
+  const logs = all.slice(from, Math.min(to, from + LOOK));
+  const low = quantile(logs, logs.length >= 5 ? 0.1 : 0);
   const fair = quantile(logs, 0.35);
   const high = quantile(logs, 0.7);
   const spread = high - low;
+  const next =
+    to < all.length ? { ex: sorted[to].ex, count: endOfGroup(all, to) - to } : undefined;
 
-  const confidence =
-    rest.length >= 8 && spread < Math.log(2)
+  let confidence: Estimate["confidence"] =
+    logs.length >= 8 && spread < Math.log(2)
       ? "high"
-      : rest.length >= 4 && spread < Math.log(4)
+      : logs.length >= 4 && spread < Math.log(4)
         ? "medium"
         : "low";
+  const agrees = mark !== undefined && Math.abs(fair - mark) < Math.log(1.6);
+  if (agrees && confidence === "low") confidence = "medium";
+  if (!agrees && confidence === "high" && next && next.count >= logs.length) confidence = "medium";
 
   return {
     fair: Math.exp(fair),
     low: Math.exp(low),
     high: Math.exp(high),
     bait: new Set(sorted.slice(0, from).map((q) => q.id)),
-    used: rest.length,
+    used: logs.length,
+    next,
     confidence,
   };
+}
+
+/** Nhóm dưới 3 người thì chưa đủ để đứng riêng, cứ gộp với phần sau. */
+function endOfGroup(logs: number[], from: number) {
+  for (let i = from + 3; i < logs.length; i++) if (logs[i] - logs[i - 1] > SPLIT) return i;
+  return logs.length;
+}
+function groups(logs: number[]) {
+  const out: Array<[number, number]> = [];
+  let start = 0;
+  for (let i = 1; i <= logs.length; i++)
+    if (i === logs.length || logs[i] - logs[i - 1] > SPLIT) {
+      out.push([start, i]);
+      start = i;
+    }
+  return out;
 }
 
 /**

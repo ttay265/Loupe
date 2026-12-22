@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { bridge } from "../shims/bridge";
 import {
-  budget, check, dirty, isBulk, listings, run, search, setTolerance, stale, toggle, tradeUrl, verdict, weakest,
+  budget, check, dirty, isBulk, listings, run, search, stale, tradeUrl, verdict,
   type Listing,
 } from "../state/check";
 import { rates } from "../shims/Prices";
@@ -13,8 +13,8 @@ import { t } from "../i18n";
 import Icon from "./Icon.vue";
 import Orb from "./Orb.vue";
 
-const props = defineProps<{ hot: string | null }>();
-const emit = defineEmits<{ hover: [string | null]; settings: [] }>();
+const props = defineProps<{ hot: string[] }>();
+const emit = defineEmits<{ hover: [string[]] }>();
 
 const busy = computed(() => search.phase === "searching");
 const isBase = computed(() => check.value!.active === "base");
@@ -25,29 +25,27 @@ const label = computed(() => {
   if (busy.value) return t("search.busy");
   return t(search.phase === "idle" ? "search.go" : "search.again");
 });
-const nothing = computed(() => search.phase === "done" && !stale.value && !listings.value.length);
-const weak = computed(() => (nothing.value ? weakest() : undefined));
-const looser = computed(() => {
-  const c = check.value!;
-  if (c.active !== "mods" && c.active !== "unique") return;
-  return [10, 20, 30, 40].find((p) => p > c.tolerance);
-});
-
 /** Quy ra ex/div khi người bán treo bằng loại currency khác. */
 function inOther(l: Listing) {
   if (l.ex === undefined) return "";
   const m = humanMoney(l.ex, rates.value, settings.coreCurrency);
   return m.unit === shortCurrency(l.currency) ? "" : `≈ ${formatMoney(m)}`;
 }
-const problem = computed(() => (search.phase === "failed" ? search.problem : null));
-function relax(p: number) {
-  setTolerance(p);
-  void run();
-}
-function drop() {
-  toggle(weak.value!, false);
-  void run();
-}
+/** Hàng giống hệt nhau thì gom theo mức giá, như sổ lệnh. */
+const levels = computed(() => {
+  const out = new Map<string, { key: string; first: Listing; ids: string[]; stock: number }>();
+  for (const l of listings.value) {
+    const key = `${l.currency}:${formatAmount(l.amount)}`;
+    const at = out.get(key);
+    if (at) {
+      at.ids.push(l.id);
+      at.stock += l.stock ?? 0;
+    } else out.set(key, { key, first: l, ids: [l.id], stock: l.stock ?? 0 });
+  }
+  return [...out.values()];
+});
+const isHot = (ids: string[]) => ids.some((id) => props.hot.includes(id));
+const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
 </script>
 <template>
   <section class="market">
@@ -67,55 +65,46 @@ function drop() {
       </button>
     </div>
 
-    <div v-if="problem" class="note">
-      <h2>{{ t(`problem.${problem.kind}`) }}</h2>
-      <p v-if="problem.kind === 'other'">{{ problem.message }}</p>
-      <p v-else>{{ t(`problem.${problem.kind}.fix`, problem.kind === "wait" ? { s: problem.seconds } : undefined) }}</p>
-      <div class="acts">
-        <button v-if="problem.kind === 'blocked' || problem.kind === 'complex'" type="button" class="btn main"
-          @click="bridge().login().then(() => run())">{{ t("action.login") }}</button>
-        <button v-if="problem.kind === 'league'" type="button" class="btn main" @click="emit('settings')">{{ t("action.settings") }}</button>
-        <button v-else type="button" class="btn" @click="run()">{{ t("action.retry") }}</button>
+    <div v-if="listings.length && isBulk" class="list book" :class="{ dim: stale }" @mouseleave="emit('hover', [])">
+      <div class="head"><span>{{ t("col.price") }}</span><span>{{ t("col.worth") }}</span><span>{{ t("col.sellers") }}</span><span>{{ t("col.stock") }}</span></div>
+      <div v-for="(l, i) in levels" :key="l.key" class="item" :style="{ '--i': i }"
+        :class="{ hot: isHot(l.ids), bait: isBait(l.ids[0]) }" :title="isBait(l.ids[0]) ? t('row.bait') : undefined"
+        @mouseenter="emit('hover', l.ids)">
+        <span class="amount"><Orb :currency="l.first.currency" /><b>{{ formatAmount(l.first.amount) }}</b> {{ shortCurrency(l.first.currency) }}</span>
+        <span class="other">{{ inOther(l.first) }}</span>
+        <span>{{ l.ids.length }}</span>
+        <span>{{ l.stock }}</span>
       </div>
     </div>
 
-    <div v-else-if="nothing" class="note">
-      <h2>{{ t("none.title") }}</h2>
-      <p>{{ t("none.hint") }}</p>
-      <div class="acts">
-        <button v-if="looser" type="button" class="btn" @click="relax(looser)">{{ t("none.roll", { p: looser }) }}</button>
-        <button v-if="weak" type="button" class="btn drop" @click="drop">{{ t("none.drop", { mod: weak.text }) }}</button>
-      </div>
-    </div>
-
-    <div v-else-if="listings.length" class="list" :class="{ dim: stale }" @mouseleave="emit('hover', null)">
-      <div v-for="l in listings" :key="l.id" class="item" :class="{ hot: l.id === props.hot, bait: verdict?.bait.has(l.id) }"
-        :title="verdict?.bait.has(l.id) ? t('row.bait') : undefined" @mouseenter="emit('hover', l.id)">
-        <Orb :currency="l.currency" />
-        <span class="amount"><b>{{ formatAmount(l.amount) }}</b> {{ shortCurrency(l.currency) }}</span>
+    <div v-else-if="listings.length" class="list" :class="{ dim: stale }" @mouseleave="emit('hover', [])">
+      <div v-for="(l, i) in listings" :key="l.id" class="item" :style="{ '--i': i }"
+        :class="{ hot: isHot([l.id]), bait: isBait(l.id) }" :title="isBait(l.id) ? t('row.bait') : undefined"
+        @mouseenter="emit('hover', [l.id])">
+        <span class="amount"><Orb :currency="l.currency" /><b>{{ formatAmount(l.amount) }}</b> {{ shortCurrency(l.currency) }}</span>
         <span class="other">{{ inOther(l) }}</span>
-        <span class="count" :title="l.count > 1 ? t('row.count', { n: l.count }) : undefined">{{ l.count > 1 ? `×${l.count}` : "" }}</span>
+        <span v-if="l.count > 1" class="other" :title="t('row.count', { n: l.count })">×{{ l.count }}</span>
         <span v-if="l.mine" class="mine">{{ t("row.mine") }}</span>
         <span class="gap" />
-        <span v-if="isBulk" class="extra">{{ t("col.stock") }} {{ l.stock }}</span>
-        <template v-else>
-          <span v-if="isBase && l.quality" class="extra">{{ l.quality.replace("+", "Q") }}</span>
-          <span v-if="l.itemLevel && check!.active !== 'unique'" class="extra">ilvl {{ l.itemLevel }}</span>
-        </template>
-        <Icon v-if="l.instant" name="bolt" :size="12" class="instant"><title>{{ t("row.instant") }}</title></Icon>
+        <span v-if="isBase && l.quality">{{ l.quality.replace("+", "Q") }}</span>
+        <span v-if="l.itemLevel && check!.active !== 'unique'">ilvl {{ l.itemLevel }}</span>
+        <Icon v-if="l.instant" name="bolt" :size="13" class="instant"><title>{{ t("row.instant") }}</title></Icon>
         <i v-else class="status" :class="l.status" />
         <span class="age">{{ l.age }}</span>
       </div>
     </div>
-    <div v-else-if="busy" class="list ghost"><i v-for="n in 8" :key="n" :style="{ opacity: 1 - n / 9 }" /></div>
+
+    <div v-else-if="busy || search.phase === 'waiting'" class="list ghost" aria-hidden="true">
+      <div v-for="n in isBulk ? 4 : 10" :key="n" class="item" :style="{ '--n': n }"><i /><i /><i /></div>
+    </div>
   </section>
 </template>
 <style scoped>
 .market {
   border-top: 1px solid var(--line);
-  background: var(--sunk);
-  min-height: 14rem;
+  background: linear-gradient(var(--sunk), color-mix(in srgb, var(--sunk) 55%, var(--panel)));
   flex: 1;
+  padding-bottom: 1.25rem;
 }
 .bar {
   position: sticky;
@@ -123,20 +112,17 @@ function drop() {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
+  gap: 0.625rem;
+  padding: 0.75rem 1.25rem 0.5rem;
   background: var(--sunk);
 }
 .go {
-  min-width: 6rem;
+  min-width: calc(6.5 * var(--fs));
   text-align: center;
 }
 select.btn {
   min-width: 0;
-  max-width: 11rem;
-}
-select option {
-  background: var(--panel);
+  max-width: 12rem;
 }
 .budget {
   width: 2.5rem;
@@ -156,69 +142,68 @@ select option {
 }
 .open {
   margin-left: auto;
-  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  height: 1.875rem;
+  height: calc(2 * var(--fs));
+  white-space: nowrap;
   color: var(--soft);
 }
 .open:hover {
   color: var(--text);
 }
-.note {
-  padding: 0.25rem 1rem 1rem;
-}
-.note h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.note p {
-  margin: 0.25rem 0 0.75rem;
-  color: var(--soft);
-  text-wrap: pretty;
-}
-.acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.drop {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .list {
-  padding-bottom: 0.5rem;
-  transition: opacity 0.2s;
+  transition: opacity 0.25s;
 }
 .list.dim {
-  opacity: 0.45;
+  opacity: 0.4;
 }
-.item {
+.item,
+.head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  height: 1.625rem;
-  padding: 0 1rem;
+  gap: 0.625rem;
+  padding: 0 1.25rem;
   color: var(--soft);
 }
-.item.hot {
-  background: var(--raised);
+.item {
+  position: relative;
+  height: calc(1.9375 * var(--fs));
+  animation: settle 0.24s var(--ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 16ms);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.625rem;
+  border-radius: 5px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 18%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.item.hot::before {
+  opacity: 1;
+}
+.item > * {
+  position: relative;
 }
 .amount {
-  min-width: 4.5rem;
-  color: var(--soft);
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: calc(5.5 * var(--fs));
 }
 .amount b {
   font-weight: 650;
   color: var(--text);
 }
 .other {
-  color: var(--faint);
-}
-.count {
   color: var(--faint);
 }
 .mine {
@@ -231,8 +216,8 @@ select option {
   color: var(--mint);
 }
 .status {
-  width: 0.375rem;
-  height: 0.375rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
   margin: 0 3px;
   border-radius: 50%;
   background: var(--line);
@@ -244,19 +229,55 @@ select option {
   background: var(--chaos);
 }
 .age {
-  min-width: 5rem;
+  min-width: calc(5.75 * var(--fs));
   text-align: right;
 }
-.bait .amount b,
-.bait .amount {
+.bait .amount,
+.bait .amount b {
   color: var(--faint);
   text-decoration: line-through;
 }
+
+.book .head,
+.book .item {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1fr 0.7fr;
+}
+.book .head {
+  height: calc(1.5 * var(--fs));
+  font-size: calc(0.8125 * var(--fs));
+  color: var(--faint);
+}
+.book span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.ghost .item {
+  justify-content: space-between;
+  animation: wave 1.1s ease-in-out infinite alternate;
+  animation-delay: calc(var(--n) * 90ms - 1.1s);
+}
 .ghost i {
-  display: block;
   height: 0.5rem;
-  margin: 0.5625rem 1rem 1.125rem;
-  border-radius: 3px;
+  border-radius: 0.25rem;
   background: var(--raised);
+}
+.ghost i:nth-child(1) {
+  width: 18%;
+}
+.ghost i:nth-child(2) {
+  width: 12%;
+  margin-left: auto;
+}
+.ghost i:nth-child(3) {
+  width: 16%;
+}
+@keyframes wave {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
 }
 </style>

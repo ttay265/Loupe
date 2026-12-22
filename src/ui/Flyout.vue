@@ -3,7 +3,6 @@
 import { computed } from "vue";
 import { check, type Listing } from "../state/check";
 import { numbersOf, shapeOf } from "../logic/rows";
-import { statSourcesTotal } from "@/parser/modifiers";
 import { t } from "../i18n";
 
 const props = defineProps<{ listing: Listing }>();
@@ -23,15 +22,14 @@ const PROPS: Record<string, string> = {
   "item.spirit": "Spirit",
 };
 
+/** Roll của bạn theo từng dạng mod. Hai dòng cùng dạng thì giữ riêng, lớn trước. */
 const mine = computed(() => {
-  const out = new Map<string, number>();
+  const out = new Map<string, number[]>();
   for (const s of check.value!.item.statsByType) {
-    const total = statSourcesTotal(s.sources);
-    if (!total) continue;
-    for (const m of s.stat.matchers) {
-      const key = shapeOf(m.advanced ?? m.string);
-      out.set(key, (out.get(key) ?? 0) + Math.abs(total.value));
-    }
+    const rolls = s.sources.flatMap((x) => (x.contributes ? [Math.abs(x.contributes.value)] : []));
+    if (!rolls.length) continue;
+    for (const key of new Set(s.stat.matchers.map((m) => shapeOf(m.advanced ?? m.string))))
+      out.set(key, [...(out.get(key) ?? []), ...rolls].sort((a, b) => b - a));
   }
   return out;
 });
@@ -43,28 +41,37 @@ const stats = computed(() =>
     .map((l) => ({ name: PROPS[l.text], value: l.value })),
 );
 
+const average = (text: string) => {
+  const nums = numbersOf(text).map(Math.abs);
+  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : undefined;
+};
 const groups = computed(() => {
   const i = item.value;
-  return [
+  const all = [
     { id: "implicit", lines: [...(i.enchantMods ?? []), ...(i.runeMods ?? []), ...(i.implicitMods ?? [])] },
     { id: "explicit", lines: [...(i.fracturedMods ?? []), ...(i.explicitMods ?? []), ...(i.mutatedMods ?? []), ...(i.desecratedMods ?? [])] },
-  ]
-    .map((g) => ({
-      ...g,
-      lines: g.lines.map((l) => {
-        const nums = numbersOf(l.text).map(Math.abs);
-        const theirs = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : undefined;
-        const own = nums.length ? mine.value.get(shapeOf(l.text)) : undefined;
-        return { text: l.text, tier: l.tier, own, better: own !== undefined && theirs !== undefined && theirs > own };
-      }),
-    }))
-    .filter((g) => g.lines.length);
+  ].map((g) => ({
+    ...g,
+    lines: g.lines.map((l) => ({
+      text: l.text, tier: l.tier, theirs: average(l.text),
+      own: undefined as number | undefined, better: false,
+    })),
+  }));
+  const byShape = Map.groupBy(all.flatMap((g) => g.lines), (l) => shapeOf(l.text));
+  for (const [shape, lines] of byShape) {
+    lines.sort((a, b) => (b.theirs ?? 0) - (a.theirs ?? 0)).forEach((l, n) => {
+      if (l.theirs === undefined) return;
+      l.own = mine.value.get(shape)?.[n];
+      l.better = l.own !== undefined && l.theirs > l.own;
+    });
+  }
+  return all.filter((g) => g.lines.length);
 });
 const anyOwn = computed(() => groups.value.some((g) => g.lines.some((l) => l.own !== undefined)));
 const fmt = (n: number) => String(Number(n.toFixed(1)));
 </script>
 <template>
-  <aside class="fly">
+  <aside class="fly cased">
     <h2 :class="String(item.rarity).toLowerCase()">{{ item.title.join(", ") }}</h2>
     <p v-if="stats.length" class="stats"><span v-for="s in stats" :key="s.name">{{ s.name }} <b>{{ s.value }}</b></span></p>
     <table>
@@ -82,15 +89,12 @@ const fmt = (n: number) => String(Number(n.toFixed(1)));
 </template>
 <style scoped>
 .fly {
-  width: 22rem;
-  padding: 0.75rem 1rem;
-  background: var(--panel);
-  border-radius: 6px;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+  width: 25rem;
+  padding: 1rem 1.25rem;
 }
 h2 {
   margin: 0 0 0.25rem;
-  font: 600 1.125rem/1.15 "Grenze", serif;
+  font: 600 calc(1.375 * var(--fs)) / 1.15 "Grenze", serif;
   color: var(--normal);
 }
 h2.rare {
@@ -124,8 +128,9 @@ th {
 }
 th {
   font-weight: 500;
-  font-size: 0.75rem;
+  font-size: calc(0.8125 * var(--fs));
   text-align: right;
+  white-space: nowrap;
   color: var(--faint);
 }
 tr {
