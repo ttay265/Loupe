@@ -21,6 +21,8 @@ Lần chạy đầu, Loupe đọc league, phím tắt và tên tài khoản từ
 | `Shift + Space` | Mở lại món vừa check, danh sách đã check, cài đặt |
 | `Esc` hoặc bấm ra ngoài | Trả chuột về game |
 
+Có sáu màu nền trong cài đặt. "Than ấm" và "Đọc khuya" ít ánh xanh nhất, hợp khi chơi đêm. Muốn thêm theme: chép một khối trong `src/themes.css`, đổi tên, rồi khai báo ở `THEMES` (`shared/bridge.ts`) và `src/i18n.ts`.
+
 ## Ba kiểu check
 
 - **Theo mod** (rare, magic): chọn sẵn tối đa 5 mod đáng tiền dựa vào loại mod và tier. Kéo thanh roll hoặc lăn chuột trên ô số để đổi mức tối thiểu.

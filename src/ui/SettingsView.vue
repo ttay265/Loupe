@@ -4,7 +4,7 @@ import upstream from "../../engine/UPSTREAM.json";
 import { bridge } from "../shims/bridge";
 import { leagueProblem, leagues, loadLeagues } from "../state/leagues";
 import { settings } from "../state/settings";
-import type { ListingType } from "@shared/bridge";
+import { THEMES, type ListingType } from "@shared/bridge";
 import { t } from "../i18n";
 import HotkeyField from "./HotkeyField.vue";
 import Seg from "./Seg.vue";
@@ -26,6 +26,14 @@ const gpuAtStart = settings.gpu;
 <template>
   <div class="settings">
     <h1>{{ t("set.title") }}</h1>
+
+    <div class="themes" role="radiogroup" :aria-label="t('set.theme')">
+      <button v-for="x in THEMES" :key="x" type="button" role="radio" :aria-checked="settings.theme === x"
+        :data-theme="x" @click="settings.theme = x">
+        <span class="dots"><i style="background: var(--brass)" /><i style="background: var(--mint)" /><i style="background: var(--rare)" /></span>
+        {{ t(`theme.${x}`) }}
+      </button>
+    </div>
 
     <label class="row"><span>{{ t("set.league") }}</span>
       <select v-model="settings.leagueId" class="btn"><option v-for="l in names" :key="l" :value="l">{{ l }}</option></select>
@@ -92,6 +100,35 @@ h1 {
   margin: 0 0 0.5rem;
   font: 600 1.375rem/1.2 "Grenze", serif;
 }
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.themes button {
+  padding: 0.5rem 0.625rem;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.themes button:hover {
+  background: var(--raised);
+}
+.themes button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+.dots {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.375rem;
+}
+.dots i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
 .row {
   display: flex;
   align-items: center;
@@ -145,7 +182,7 @@ hr {
   margin: 0.5rem 0;
 }
 .warn {
-  color: #e9b08f;
+  color: var(--warn);
 }
 footer {
   display: flex;

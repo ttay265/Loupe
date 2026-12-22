@@ -90,7 +90,7 @@ p {
   color: var(--rust);
 }
 .fractured {
-  color: #d7c48f;
+  color: var(--fractured);
 }
 .mirrored,
 .sanctified {

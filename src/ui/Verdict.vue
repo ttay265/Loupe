@@ -113,6 +113,6 @@ const settled = computed(() => search.phase === "done" && !stale.value);
   color: var(--soft);
 }
 .basis.low {
-  color: #e9b08f;
+  color: var(--warn);
 }
 </style>

@@ -66,7 +66,7 @@ h2 span {
 }
 .unknown {
   margin: 0.5rem 1rem 0;
-  color: #e9b08f;
+  color: var(--warn);
 }
 .more {
   display: flex;

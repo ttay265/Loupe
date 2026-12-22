@@ -181,7 +181,7 @@ const busy = computed(() => search.phase === "searching" || search.phase === "wa
   height: 3.6rem;
   border: 2px solid var(--brass);
   border-radius: 1.8rem;
-  background: rgb(220 182 95 / 0.1);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
   transition: transform 0.35s var(--ease), width 0.35s var(--ease);
 }
 .tick {

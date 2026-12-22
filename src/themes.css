@@ -1,0 +1,171 @@
+/* Mỗi theme là một bộ biến; đặt data-theme lên phần tử nào thì phần tử đó theo màu ấy.
+   mint = bộ lọc của bạn, brass = tiền. */
+
+/* đồng xanh gỉ, bản gốc */
+:root,
+[data-theme="verdigris"] {
+  --panel: #1b2a27;
+  --sunk: #152220;
+  --raised: #263935;
+  --line: #34504a;
+  --text: #e8ece2;
+  --soft: #a9bcb4;
+  --faint: #7f968e;
+  --mint: #76d3b8;
+  --mint-hover: #93e2ca;
+  --mint-dim: #2f5a50;
+  --on-mint: #0d2620;
+  --brass: #dcb65f;
+  --rust: #e8745a;
+  --warn: #e9b08f;
+  --fractured: #d7c48f;
+  --desecrated: #9fca7d;
+  --normal: #dfe3da;
+  --magic: #a6b1ff;
+  --rare: #f1e07e;
+  --unique: #e08f52;
+  --div: #f0ca6c;
+  --ex: #cfdbe2;
+  --chaos: #d28a5c;
+  --other: #8ba39a;
+}
+
+/* than ấm: nâu trầm, ít ánh xanh */
+[data-theme="ember"] {
+  --panel: #292420;
+  --sunk: #221d1a;
+  --raised: #38312b;
+  --line: #4d443b;
+  --text: #ddd3c4;
+  --soft: #b3a797;
+  --faint: #93887a;
+  --mint: #c9a77c;
+  --mint-hover: #d8ba93;
+  --mint-dim: #57462f;
+  --on-mint: #241a0e;
+  --brass: #d9b46c;
+  --rust: #d9826a;
+  --warn: #dba98a;
+  --fractured: #cdbb8d;
+  --desecrated: #a9b987;
+  --normal: #d3cbbe;
+  --magic: #aeb0da;
+  --rare: #dccd86;
+  --unique: #d49363;
+  --div: #dcbc72;
+  --ex: #c6ccca;
+  --chaos: #c58d67;
+  --other: #9b9183;
+}
+
+/* xám trung tính, màu nhạt */
+[data-theme="graphite"] {
+  --panel: #272828;
+  --sunk: #202121;
+  --raised: #353737;
+  --line: #494c4b;
+  --text: #d6d8d6;
+  --soft: #a9adab;
+  --faint: #8a8f8c;
+  --mint: #9dbcae;
+  --mint-hover: #b3cdc1;
+  --mint-dim: #405049;
+  --on-mint: #18211d;
+  --brass: #cfb67f;
+  --rust: #d38778;
+  --warn: #d6ae98;
+  --fractured: #c9bd98;
+  --desecrated: #a5b893;
+  --normal: #d0d2d0;
+  --magic: #aab0d6;
+  --rare: #d6cb92;
+  --unique: #cf9a72;
+  --div: #d5bd84;
+  --ex: #c5ced2;
+  --chaos: #bf9072;
+  --other: #929896;
+}
+
+/* xanh lam xám, êm khi phòng tối */
+[data-theme="rain"] {
+  --panel: #222a35;
+  --sunk: #1b222c;
+  --raised: #2f3947;
+  --line: #435062;
+  --text: #d3dae3;
+  --soft: #a3b0bf;
+  --faint: #8492a3;
+  --mint: #8db8d6;
+  --mint-hover: #a6cae3;
+  --mint-dim: #35506a;
+  --on-mint: #10202c;
+  --brass: #d3b77b;
+  --rust: #db8577;
+  --warn: #dcae97;
+  --fractured: #ccbf98;
+  --desecrated: #9fbd96;
+  --normal: #ced5dd;
+  --magic: #b0b5ec;
+  --rare: #dacf8f;
+  --unique: #d59a70;
+  --div: #dabf80;
+  --ex: #c3d3de;
+  --chaos: #c58f70;
+  --other: #8c9aaa;
+}
+
+/* mận chín */
+[data-theme="plum"] {
+  --panel: #2b242d;
+  --sunk: #231d25;
+  --raised: #3a313d;
+  --line: #504455;
+  --text: #ddd3dc;
+  --soft: #b3a5b3;
+  --faint: #938593;
+  --mint: #c4a3cb;
+  --mint-hover: #d4b9d9;
+  --mint-dim: #56415c;
+  --on-mint: #22152a;
+  --brass: #d6b579;
+  --rust: #dc8279;
+  --warn: #dcab97;
+  --fractured: #d0be93;
+  --desecrated: #a7ba90;
+  --normal: #d5ccd4;
+  --magic: #b3b1ea;
+  --rare: #dccf8c;
+  --unique: #d69870;
+  --div: #dcbd7c;
+  --ex: #cbcfda;
+  --chaos: #c68e6d;
+  --other: #998d9b;
+}
+
+/* đọc khuya: tối nhất, gần như không có ánh xanh */
+[data-theme="late"] {
+  --panel: #1f1a14;
+  --sunk: #19150f;
+  --raised: #2d261d;
+  --line: #43392b;
+  --text: #cbb898;
+  --soft: #a59376;
+  --faint: #887860;
+  --mint: #c49a5a;
+  --mint-hover: #d5ae72;
+  --mint-dim: #4d3a1f;
+  --on-mint: #1f1508;
+  --brass: #d0a552;
+  --rust: #cb7753;
+  --warn: #cf9d72;
+  --fractured: #c1a973;
+  --desecrated: #a0a66b;
+  --normal: #c3b496;
+  --magic: #b0a5b5;
+  --rare: #cfb968;
+  --unique: #cb8650;
+  --div: #d0ab5c;
+  --ex: #bbb5a5;
+  --chaos: #b87f51;
+  --other: #8f8069;
+}

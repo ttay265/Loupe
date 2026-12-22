@@ -16,7 +16,7 @@ const fake: Bridge = {
     return {
       version: "preview",
       importedFromEE2: false,
-      settings: { ...defaultSettings(), uiLang: q.get("lang") === "en" ? "en" : "vi", scale: Number(q.get("scale") ?? 1) },
+      settings: { ...defaultSettings(), uiLang: q.get("lang") === "en" ? "en" : "vi", theme: (q.get("theme") ?? "verdigris") as "verdigris", scale: Number(q.get("scale") ?? 1) },
     };
   },
   mounted() {},

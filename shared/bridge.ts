@@ -1,5 +1,8 @@
 export type ListingType = "securable" | "available" | "online" | "any";
 
+export const THEMES = ["verdigris", "ember", "graphite", "rain", "plum", "late"] as const;
+export type Theme = (typeof THEMES)[number];
+
 export interface Settings {
   version: 1;
   leagueId: string | null;
@@ -25,6 +28,7 @@ export interface Settings {
   restoreClipboard: boolean;
   copyDelay: number;
   scale: number;
+  theme: Theme;
   gpu: boolean;
 }
 
@@ -47,6 +51,7 @@ export const defaultSettings = (): Settings => ({
   restoreClipboard: false,
   copyDelay: 48,
   scale: 1,
+  theme: "verdigris",
   gpu: true,
 });
 

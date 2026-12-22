@@ -14,6 +14,7 @@ const boot = await bridge().boot();
 initSettings(boot.settings);
 watchEffect(() => {
   document.documentElement.style.fontSize = `${16 * settings.scale}px`;
+  document.documentElement.dataset.theme = settings.theme;
   document.documentElement.lang = settings.uiLang;
   Luxon.defaultLocale = settings.uiLang;
 });

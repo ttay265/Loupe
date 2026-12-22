@@ -69,7 +69,7 @@ function addOther() {
   padding: 0.1875rem 1rem;
 }
 .row:hover {
-  background: rgb(255 255 255 / 0.03);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .pick {
   display: flex;
@@ -97,7 +97,7 @@ function addOther() {
 .on .box {
   background: var(--mint);
   border-color: var(--mint);
-  color: #0d2620;
+  color: var(--on-mint);
 }
 .text {
   color: var(--soft);
@@ -114,10 +114,10 @@ em {
   color: var(--faint);
 }
 em.fractured {
-  color: #d7c48f;
+  color: var(--fractured);
 }
 em.desecrated {
-  color: #9fca7d;
+  color: var(--desecrated);
 }
 em.corrupted {
   color: var(--rust);
@@ -137,7 +137,7 @@ em.corrupted {
   color: var(--brass);
 }
 .t2 {
-  color: #c5b27e;
+  color: var(--fractured);
 }
 .bounds {
   display: flex;
