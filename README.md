@@ -6,7 +6,7 @@ Phần đọc item, dữ liệu mod và cách tạo câu tìm lấy từ [Exiled
 
 ## Chạy
 
-Tải repo về bằng `git clone`, rồi bấm đúp `Loupe.bat`. File này lấy code mới (nếu có), build lại `release/Loupe/Loupe.exe` khi code thay đổi, rồi mở app. Lần đầu mất vài phút để tải thư viện, các lần sau chỉ vài giây. Tự sửa code rồi bấm lại cũng được: nó nhận ra và build lại.
+Tải repo về bằng `git clone https://github.com/ttay265/Loupe.git`, rồi bấm đúp `Loupe.bat`. File này lấy code mới (nếu có), build lại `release/Loupe/Loupe.exe` khi code thay đổi, rồi mở app. Lần đầu mất vài phút để tải thư viện, các lần sau chỉ vài giây. Tự sửa code rồi bấm lại cũng được: nó nhận ra và build lại.
 
 Cần [Git](https://git-scm.com/download/win) và [Node.js](https://nodejs.org) 22.12 trở lên. Build lỗi thì xem `release/build.log`.
 

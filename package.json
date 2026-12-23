@@ -3,6 +3,7 @@
   "productName": "Loupe",
   "version": "0.3.1",
   "private": true,
+  "repository": "github:ttay265/Loupe",
   "type": "module",
   "description": "Overlay check giá cho Path of Exile 2",
   "license": "MIT",
