@@ -15,6 +15,7 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "node tools/make-index.mjs && vitest run",
     "sync-engine": "node tools/sync-engine.mjs",
+    "exe": "npm run build && node tools/pack.mjs",
     "package": "npm run build && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "uiohook-napi": "1.5.x"
   },
   "devDependencies": {
+    "@electron/asar": "^3.4.1",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/grenze": "^5.3.1",
     "@sindresorhus/fnv1a": "^3.1.0",
@@ -38,6 +40,7 @@
     "luxon": "^3.7.2",
     "neverthrow": "^8.2.0",
     "object-hash": "^3.0.0",
+    "resedit": "^1.7.2",
     "typescript": "5.9",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",

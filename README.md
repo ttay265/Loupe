@@ -6,7 +6,9 @@ Phần đọc item, dữ liệu mod và cách tạo câu tìm lấy từ [Exiled
 
 ## Chạy
 
-Giải nén file zip rồi mở `Loupe.exe`. Windows có thể báo "unknown publisher" vì bản này không ký số.
+Bấm đúp `Loupe.bat`. File này lấy code mới (nếu có), build lại `release/Loupe/Loupe.exe` khi code thay đổi, rồi mở app. Lần đầu mất vài phút để tải thư viện, các lần sau chỉ vài giây. Tự sửa code rồi bấm lại cũng được: nó nhận ra và build lại.
+
+Cần [Git](https://git-scm.com/download/win) và [Node.js](https://nodejs.org) 22.12 trở lên. Build lỗi thì xem `release/build.log`.
 
 1. Tắt Exiled Exchange 2, vì hai bên dùng chung phím tắt mặc định.
 2. Để game ở chế độ **Windowed Fullscreen** và ngôn ngữ **English**.
@@ -53,7 +55,8 @@ npm install
 npm start            # build rồi mở
 npm test
 npm run preview-ui   # xem giao diện trong trình duyệt với dữ liệu giả
-npm run package      # tạo bộ cài và bản portable cho Windows, trong release/
+npm run exe          # build release/Loupe/Loupe.exe
+npm run package      # bộ cài và bản portable, khi muốn đưa cho người khác
 ```
 
 Trong `preview-ui`, mở console và gọi `mock.check(textMónĐồ, giáEx)`.
@@ -63,7 +66,6 @@ Trong `preview-ui`, mở console và gọi `mock.check(textMónĐồ, giáEx)`.
 ```shell
 npm run sync-engine  # lấy parser và dữ liệu mới nhất từ Exiled Exchange 2
 npm test
-npm run package
 ```
 
 Đừng sửa tay trong `engine/`, lệnh trên sẽ ghi đè. Mọi chỗ nối giữa engine và Loupe nằm ở `src/shims/`.
