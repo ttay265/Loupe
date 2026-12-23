@@ -10,6 +10,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAMP = path.join(ROOT, "release/built.json");
 const LOG = path.join(ROOT, "release/build.log");
 const win = process.platform === "win32";
+const GITHUB = "https://github.com/ttay265/Loupe.git";
+/** Mạng chậm hoặc mất thì bỏ qua sau 10 giây, không bắt người chơi đợi. */
+const QUICK = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=10"];
 const EXE = path.join(ROOT, "release/Loupe", win ? "Loupe.exe" : "Loupe");
 
 const [major, minor] = process.versions.node.split(".").map(Number);
@@ -65,18 +68,29 @@ if (!process.argv.includes("--build")) {
   else open();
 }
 
+/**
+ * Code mới đến từ hai chỗ: GitHub, và loupe.bundle đặt cạnh repo (bản vá chưa đẩy lên GitHub).
+ * Gộp bằng merge chứ không rebase, để commit đã đẩy lên GitHub không bị viết lại.
+ */
 function pull() {
-  const url = out("remote", "get-url", "origin");
-  if (!url || (path.isAbsolute(url) && !fs.existsSync(url))) return;
-  if (git("fetch", "--quiet", "origin").status !== 0) return console.log("Không lấy được code mới, dùng bản đang có.");
-  const news = out("log", "--format=  - %s", "HEAD..@{upstream}");
-  if (!news) return;
-  console.log(`Có thay đổi mới:\n${news}`);
-  const r = git("pull", "--quiet", "--rebase", "--autostash");
-  if (r.status !== 0) {
-    git("rebase", "--abort");
-    console.log(`Chưa gộp được vì code bạn tự sửa đụng với bản mới:\n${r.stderr}\nDùng bản đang có.`);
-  }
+  const inbox = path.join(ROOT, "../loupe.bundle");
+  const origin = out("remote", "get-url", "origin");
+  if (origin.endsWith("loupe.bundle")) git("remote", "set-url", "origin", GITHUB);
+
+  if (origin && git(...QUICK, "fetch", "--quiet", "origin").status !== 0)
+    console.log("Không kết nối được GitHub, dùng code đang có.");
+  else take(out("rev-parse", "--verify", "--quiet", "@{upstream}"));
+  if (fs.existsSync(inbox) && out("branch", "--show-current") === "master" && git("fetch", "--quiet", inbox, "master").status === 0)
+    take(out("rev-parse", "FETCH_HEAD"));
+}
+function take(commit) {
+  if (!commit) return;
+  const news = out("log", "--no-merges", "--format=  - %s", `HEAD..${commit}`);
+  if (git("merge-base", "--is-ancestor", commit, "HEAD").status === 0) return;
+  const r = git("merge", "--quiet", "--no-edit", "--autostash", commit);
+  if (r.status === 0) return console.log(`Có thay đổi mới:\n${news}`);
+  git("merge", "--abort");
+  console.log(`Chưa gộp được vì code trên máy đụng với bản mới:\n${r.stdout}${r.stderr}\nDùng code đang có.`);
 }
 
 /** Đổi khi có commit mới hoặc khi bạn tự sửa file mà chưa commit. */

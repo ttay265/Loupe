@@ -93,6 +93,10 @@ npm test
 | `src/ui/` | Giao diện Vue |
 | `main/` | Cửa sổ overlay, phím tắt, clipboard, mạng |
 
+## Đóng góp
+
+Mở pull request vào `master`, xem [CONTRIBUTING.md](CONTRIBUTING.md). Chủ repo duyệt rồi mới merge.
+
 ## Nguồn dữ liệu và giấy phép
 
 - `engine/` và `public/data/` lấy từ [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) và Awakened PoE Trade, giấy phép MIT (`engine/LICENSE`). Loupe không phải bản chính thức của hai dự án đó, đừng báo lỗi của Loupe sang bên họ.
