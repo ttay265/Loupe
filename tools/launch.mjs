@@ -22,6 +22,12 @@ const git = (...args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" })
 const out = (...args) => (git(...args).stdout ?? "").trim();
 const hash = (text) => crypto.createHash("sha1").update(text).digest("hex");
 
+if (!out("rev-parse", "HEAD")) {
+  const r = git("rev-parse", "HEAD");
+  console.error(`Không đọc được repo bằng Git:\n${r.error?.message ?? r.stderr}`);
+  process.exit(1);
+}
+
 fs.mkdirSync(path.dirname(LOG), { recursive: true });
 fs.writeFileSync(LOG, "");
 function step(title, command, args) {

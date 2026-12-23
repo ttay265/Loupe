@@ -35,8 +35,8 @@ export async function pack() {
   const resources = path.join(OUT, "resources");
   const next = path.join(resources, "next.asar");
   await asar.createPackageWithOptions(stage, next, { unpack: "*.node" });
-  replace(next, path.join(resources, "app.asar"));
   replace(`${next}.unpacked`, path.join(resources, "app.asar.unpacked"));
+  replace(next, path.join(resources, "app.asar"));
   fs.rmSync(stage, { recursive: true, force: true });
   return EXE;
 }
@@ -99,9 +99,13 @@ function copyDep(name, stage) {
   });
 }
 
+/** Đổi tên bản cũ trước khi thay: nếu Windows đang khóa file thì lỗi ngay ở đây, chưa mất gì. */
 function replace(from, to) {
-  fs.rmSync(to, { recursive: true, force: true });
+  const old = `${to}.old`;
+  fs.rmSync(old, { recursive: true, force: true });
+  if (fs.existsSync(to)) fs.renameSync(to, old);
   if (fs.existsSync(from)) fs.renameSync(from, to);
+  fs.rmSync(old, { recursive: true, force: true });
 }
 
 if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url))
