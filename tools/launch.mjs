@@ -98,9 +98,12 @@ function version() {
 }
 
 function build() {
-  const ready = fs.existsSync(path.join(ROOT, "node_modules/electron/dist"));
-  if (!ready || have.deps !== want.deps)
+  const runtime = path.join(ROOT, "node_modules/electron");
+  if (!fs.existsSync(runtime) || have.deps !== want.deps)
     if (!step("Tải thư viện (lần đầu mất vài phút)", "npm", ["ci", "--no-audit", "--no-fund"])) return false;
+  // npm có thể được cài đặt để không tự chạy script của gói, khi đó Electron chưa được tải.
+  if (!fs.existsSync(path.join(runtime, "dist")))
+    if (!step("Tải Electron", process.execPath, [path.join(runtime, "install.js")])) return false;
   if (!step("Build", "npm", ["run", "build"])) return false;
   close();
   if (!step("Tạo Loupe.exe", process.execPath, [path.join(ROOT, "tools/pack.mjs")])) return false;
