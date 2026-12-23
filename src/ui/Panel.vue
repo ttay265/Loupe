@@ -15,6 +15,7 @@ import ModList from "./ModList.vue";
 import NamePlate from "./NamePlate.vue";
 import SettingsView from "./SettingsView.vue";
 import Verdict from "./Verdict.vue";
+import { arrows } from "./arrows";
 import { toneOf } from "./tone";
 import Tune from "./Tune.vue";
 
@@ -61,11 +62,17 @@ watch([() => props.anchor, check, viewport], () => void nextTick(place));
 function back() {
   view.value = view.value === "settings" && check.value ? "item" : "home";
 }
+/** Mở bằng phím, hoặc đổi trang: Tab kế tiếp phải vào ngay đầu panel. */
+watch(
+  [() => props.interactive, view],
+  () => props.interactive && void nextTick(() => card.value?.focus({ preventScroll: true })),
+  { immediate: true },
+);
 const inner = computed(() => props.width - 2);
 </script>
 <template>
   <div class="dock" :class="side">
-    <div ref="card" class="card cased" :class="{ settled }"
+    <div ref="card" class="card cased" role="dialog" aria-label="Loupe" tabindex="-1" :class="{ settled }"
       :style="{ translate: `0 ${top}px`, '--tone': toneOf(view === 'item' ? check?.item : undefined) }">
       <nav>
         <button v-if="view !== 'home'" type="button" :title="t('nav.back')" :aria-label="t('nav.back')" @click="back"><Icon name="back" :size="18" /></button>
@@ -83,9 +90,9 @@ const inner = computed(() => props.width - 2);
         <NamePlate />
         <Verdict :hot="hot" :width="inner" :unit="unit" @hover="hot = $event" @settings="view = 'settings'" />
         <div class="body">
-          <div v-if="check.tabs.length > 1" class="tabs" role="tablist">
-            <button v-for="x in check.tabs" :key="x.id" type="button" role="tab" :aria-selected="x.id === check.active"
-              :class="{ on: x.id === check.active }" @click="selectTab(x.id)">{{ t(`tab.${x.id}`) }}</button>
+          <div v-if="check.tabs.length > 1" class="tabs">
+            <div class="set" role="tablist" @keydown="arrows($event, 'button')"><button v-for="x in check.tabs" :key="x.id" type="button" role="tab" :aria-selected="x.id === check.active" :tabindex="x.id === check.active ? 0 : -1"
+              :class="{ on: x.id === check.active }" @click="selectTab(x.id)">{{ t(`tab.${x.id}`) }}</button></div>
             <Tune v-if="check.active === 'mods'" />
           </div>
           <div v-else class="edge" />
@@ -116,6 +123,9 @@ const inner = computed(() => props.width - 2);
   pointer-events: auto;
   background: radial-gradient(130% 15rem at 12% 0, color-mix(in srgb, var(--tone) 17%, transparent), transparent 75%),
     var(--panel);
+}
+.card:focus {
+  outline: none;
 }
 .card.settled {
   transition: translate 0.28s var(--ease);
@@ -154,7 +164,7 @@ nav button:last-child {
   text-overflow: ellipsis;
 }
 .rate {
-  color: var(--faint);
+  color: var(--soft);
   white-space: nowrap;
 }
 .end {
@@ -174,6 +184,10 @@ nav button:last-child {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent);
 }
+.set {
+  display: flex;
+  gap: 1.5rem;
+}
 .tabs {
   display: flex;
   gap: 1.5rem;
@@ -184,9 +198,13 @@ nav button:last-child {
 .tabs button[role] {
   position: relative;
   padding: 0.375rem 0 0.5625rem;
-  font: 500 calc(1.25 * var(--fs)) / 1.2 "Grenze", serif;
+  font: 500 calc(1.25 * var(--fs)) / 1.2 var(--f-title);
   color: var(--soft);
+  white-space: nowrap;
   transition: color 0.14s;
+}
+.tabs button[role]:focus-visible {
+  outline-offset: -2px;
 }
 .tabs button[role]::after {
   content: "";

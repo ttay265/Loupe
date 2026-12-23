@@ -1,6 +1,6 @@
 export type ListingType = "securable" | "available" | "online" | "any";
 
-export const THEMES = ["verdigris", "ember", "graphite", "rain", "plum", "late"] as const;
+export const THEMES = ["verdigris", "ember", "graphite", "rain", "plum", "late", "contrast"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export interface Settings {
@@ -32,6 +32,12 @@ export interface Settings {
   /** Chỉ cỡ chữ. */
   textScale: number;
   theme: Theme;
+  /** id trong src/logic/fonts.ts, hoặc "file:tên" cho font người dùng tự thêm. */
+  font: string;
+  /** Dùng font đó cho cả chữ nhỏ, không chỉ tên món và con số. */
+  fontEverywhere: boolean;
+  /** Bỏ chuyển động, kể cả khi Windows không yêu cầu. */
+  calm: boolean;
   gpu: boolean;
 }
 
@@ -56,6 +62,9 @@ export const defaultSettings = (): Settings => ({
   scale: 1,
   textScale: 1,
   theme: "verdigris",
+  font: "grenze",
+  fontEverywhere: false,
+  calm: false,
   gpu: true,
 });
 
@@ -110,6 +119,10 @@ export interface Bridge {
   focusGame(): void;
   openExternal(url: string): void;
   login(): Promise<void>;
+  /** Tên các file font người dùng đã thêm. */
+  fonts(): Promise<string[]>;
+  fontData(file: string): Promise<Uint8Array | null>;
+  openFonts(): void;
   restart(): void;
   quit(): void;
   onItem(cb: (e: ItemEvent) => void): void;

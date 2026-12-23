@@ -20,6 +20,7 @@ const text = computed(() =>
     : props.row.text,
 );
 const tier = computed(() => props.row.tiers[0]);
+const limit = (side: "min" | "max") => `${text.value.trim()}, ${t(side === "min" ? "mods.min" : "mods.max")}`;
 const sides = computed(() => (both.value ? (["min", "max"] as const) : [props.row.side]));
 
 function input(side: "min" | "max", e: Event) {
@@ -42,17 +43,17 @@ function addOther() {
   <div class="row" :class="{ on }">
     <button type="button" class="pick" role="checkbox" :aria-checked="on" @click="toggle(row)">
       <span class="box"><Icon name="check" :size="12" /></span>
-      <span class="text">{{ text }}<em v-if="row.mark" :class="row.mark.toLowerCase()">{{ row.mark }}</em></span>
+      <span class="text" :lang="isEmpty ? undefined : 'en'">{{ text }}<em v-if="row.mark" :class="row.mark.toLowerCase()">{{ row.mark }}</em></span>
     </button>
     <span class="tier" :class="tier ? `t${Math.min(tier, 4)}` : undefined" :title="row.tiers.map((x) => `T${x}`).join(' + ')">
       {{ tier ? `T${tier}` : "" }}<sup v-if="row.tiers.length > 1">{{ row.tiers.length }}</sup>
     </span>
     <span v-if="roll" class="bounds">
       <label v-for="s in sides" :key="s">
-        <button type="button" tabindex="-1" :disabled="both"
+        <button type="button" :disabled="both" :aria-label="t('mods.other', { side: t(row.side === 'min' ? 'mods.above' : 'mods.below') })"
           :title="both ? undefined : t('mods.other', { side: t(row.side === 'min' ? 'mods.above' : 'mods.below') })"
           @click.prevent="addOther">{{ s === "min" ? "≥" : "≤" }}</button>
-        <input type="number" :value="roll[s]" :step="roll.dp ? 0.1 : 1" @input="input(s, $event)"
+        <input type="number" :aria-label="limit(s)" :value="roll[s]" :step="roll.dp ? 0.1 : 1" @input="input(s, $event)"
           @focus="($event.target as HTMLInputElement).select()" @keydown.enter="emit('submit')"
           @wheel.prevent.stop="wheel(s, $event)" />
       </label>
@@ -86,7 +87,7 @@ function addOther() {
   margin-top: calc(0.09 * var(--fs));
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--edge);
   border-radius: 3px;
   color: transparent;
   transition: background-color 0.12s, border-color 0.12s;
@@ -148,14 +149,16 @@ label {
   align-items: center;
   background: var(--sunk);
   border-radius: 4px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
   height: calc(1.6875 * var(--fs));
 }
 label:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--mint);
+  box-shadow: inset 0 0 0 2px var(--mint);
 }
 label button {
-  padding: 0 0 0 0.375rem;
+  min-width: 1.5rem;
+  height: 100%;
+  text-align: center;
   color: var(--faint);
 }
 label button:not(:disabled):hover {
@@ -178,7 +181,7 @@ input {
   margin: -0.1875rem 0 0 calc(1.0625 * var(--fs) + 0.625rem);
 }
 .row:not(.on) .slider {
-  opacity: 0.4;
+  opacity: 0.55;
 }
 .row:not(.on) .slider:hover {
   opacity: 1;

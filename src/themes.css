@@ -1,5 +1,6 @@
 /* Mỗi theme là một bộ biến; đặt data-theme lên phần tử nào thì phần tử đó theo màu ấy.
-   mint = bộ lọc của bạn, brass = tiền. */
+   mint = bộ lọc của bạn, brass = tiền, line = nét trang trí, edge = viền của thứ bấm được.
+   tests/a11y.test.ts giữ cho mọi theme đạt tương phản WCAG AA. */
 
 /* đồng xanh gỉ, bản gốc */
 :root,
@@ -8,9 +9,10 @@
   --sunk: #152220;
   --raised: #263935;
   --line: #34504a;
+  --edge: #6d857e;
   --text: #e8ece2;
   --soft: #a9bcb4;
-  --faint: #7f968e;
+  --faint: #8da39b;
   --mint: #76d3b8;
   --mint-hover: #93e2ca;
   --mint-dim: #2f5a50;
@@ -36,9 +38,10 @@
   --sunk: #221d1a;
   --raised: #38312b;
   --line: #4d443b;
+  --edge: #867c6f;
   --text: #ddd3c4;
   --soft: #b3a797;
-  --faint: #93887a;
+  --faint: #a4998a;
   --mint: #c9a77c;
   --mint-hover: #d8ba93;
   --mint-dim: #57462f;
@@ -64,9 +67,10 @@
   --sunk: #202121;
   --raised: #353737;
   --line: #494c4b;
+  --edge: #7d827f;
   --text: #d6d8d6;
   --soft: #a9adab;
-  --faint: #8a8f8c;
+  --faint: #9da19f;
   --mint: #9dbcae;
   --mint-hover: #b3cdc1;
   --mint-dim: #405049;
@@ -92,9 +96,10 @@
   --sunk: #1b222c;
   --raised: #2f3947;
   --line: #435062;
+  --edge: #778596;
   --text: #d3dae3;
   --soft: #a3b0bf;
-  --faint: #8492a3;
+  --faint: #96a3b3;
   --mint: #8db8d6;
   --mint-hover: #a6cae3;
   --mint-dim: #35506a;
@@ -120,9 +125,10 @@
   --sunk: #231d25;
   --raised: #3a313d;
   --line: #504455;
+  --edge: #887b89;
   --text: #ddd3dc;
   --soft: #b3a5b3;
-  --faint: #938593;
+  --faint: #a799a7;
   --mint: #c4a3cb;
   --mint-hover: #d4b9d9;
   --mint-dim: #56415c;
@@ -148,9 +154,10 @@
   --sunk: #19150f;
   --raised: #2d261d;
   --line: #43392b;
+  --edge: #7e6f59;
   --text: #cbb898;
   --soft: #a59376;
-  --faint: #887860;
+  --faint: #9d8c70;
   --mint: #c49a5a;
   --mint-hover: #d5ae72;
   --mint-dim: #4d3a1f;
@@ -168,4 +175,33 @@
   --ex: #bbb5a5;
   --chaos: #b87f51;
   --other: #8f8069;
+}
+
+/* tương phản cao: chữ sáng nhất, viền rõ, mọi màu chữ đạt mức AAA */
+[data-theme="contrast"] {
+  --panel: #080a0a;
+  --sunk: #000000;
+  --raised: #1c2121;
+  --line: #6d7876;
+  --edge: #a3afac;
+  --text: #ffffff;
+  --soft: #e4eae7;
+  --faint: #c3cdc9;
+  --mint: #7cf0d0;
+  --mint-hover: #a9f7e1;
+  --mint-dim: #10483c;
+  --on-mint: #00201a;
+  --brass: #ffd670;
+  --rust: #ff9d85;
+  --warn: #ffc4a3;
+  --fractured: #f0dca6;
+  --desecrated: #b9ea93;
+  --normal: #ffffff;
+  --magic: #bcc4ff;
+  --rare: #fff08a;
+  --unique: #ffab6b;
+  --div: #ffd97a;
+  --ex: #e2eef5;
+  --chaos: #f2a576;
+  --other: #b4cbc3;
 }

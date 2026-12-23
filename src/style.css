@@ -1,13 +1,11 @@
-@import "@fontsource/grenze/500.css";
-@import "@fontsource/grenze/600.css";
-@import "@fontsource-variable/archivo/wdth.css";
 @import "./themes.css";
 
 :root {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* --fs đổi theo "Cỡ chữ"; rem đổi theo "Cỡ panel" và chiều cao màn hình */
   --fs: calc(1rem * var(--text-scale, 1));
-  --body: calc(0.9063 * var(--fs));
+  --body: calc(0.9063 * var(--fs) * var(--body-fit, 1));
+  --small: calc(0.8438 * var(--fs) * var(--body-fit, 1));
   font-size: 16px;
 }
 
@@ -23,12 +21,14 @@ body,
   overflow: hidden;
 }
 body {
-  font: 500 var(--body) / 1.4 "Archivo Variable", system-ui, sans-serif;
+  font: 500 var(--body) / 1.4 var(--f-body);
   font-stretch: 92%;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   user-select: none;
   -webkit-font-smoothing: antialiased;
+  /* font chỉ có một độ đậm thì để nguyên, tô đậm giả làm nhòe nét */
+  font-synthesis-weight: none;
 }
 button,
 input,
@@ -53,22 +53,33 @@ button:disabled {
 }
 :focus-visible {
   outline: 2px solid var(--mint);
-  outline-offset: 1px;
-  border-radius: 3px;
+  outline-offset: 2px;
+}
+/* chỉ để trình đọc màn hình đọc */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 input[type="number"]::-webkit-inner-spin-button {
   appearance: none;
 }
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: var(--edge);
+  background-clip: content-box;
+  border: 1.5px solid transparent;
   border-radius: 8px;
 }
 
 .num {
-  font-family: "Grenze", serif;
+  font-family: var(--f-game);
   font-variant-numeric: lining-nums tabular-nums;
 }
 /* Khung chạm khắc: góc khoét lõm, viền ngoài và một nét mảnh bên trong */
@@ -90,11 +101,6 @@ input[type="number"]::-webkit-inner-spin-button {
   pointer-events: none;
   z-index: 6;
 }
-.title {
-  margin: 0;
-  font: 600 calc(1.5 * var(--fs)) / 1.15 "Grenze", serif;
-}
-
 .btn {
   height: calc(2.125 * var(--fs));
   padding: 0 0.875rem;
@@ -105,6 +111,9 @@ input[type="number"]::-webkit-inner-spin-button {
   white-space: nowrap;
   transition: background-color 0.14s, box-shadow 0.14s;
 }
+.btn:disabled {
+  color: var(--soft);
+}
 .btn:hover:not(:disabled) {
   background-color: var(--line);
 }
@@ -114,7 +123,7 @@ select.btn {
   padding-right: 1.875rem;
   text-overflow: ellipsis;
   background: var(--raised)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23999999' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2L8 10l4-3.8'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b8b8b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2L8 10l4-3.8'/%3E%3C/svg%3E")
     no-repeat right 0.5rem center;
 }
 select option {
@@ -132,7 +141,7 @@ select option {
 .link {
   color: var(--soft);
   text-decoration: underline;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--edge);
   text-underline-offset: 3px;
 }
 .link:hover {
@@ -140,11 +149,22 @@ select option {
   text-decoration-color: currentColor;
 }
 
+/* infinite phải thành 1 lần, không thì hiệu ứng lặp nháy liên tục thay vì đứng yên */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
   }
+}
+[data-calm] *,
+[data-calm] *::before,
+[data-calm] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
 }

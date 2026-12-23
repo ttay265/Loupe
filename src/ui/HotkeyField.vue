@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { t } from "../i18n";
 import { KeyToCode } from "@ipc/KeyToCode";
 
-const props = defineProps<{ modelValue: string | null; single?: boolean; clearable?: boolean }>();
+const props = defineProps<{ label: string; modelValue: string | null; single?: boolean; clearable?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [string | null] }>();
 const waiting = ref(false);
 
@@ -26,11 +26,14 @@ function press(e: KeyboardEvent) {
   emit("update:modelValue", key);
   stop();
 }
+const shown = computed(() =>
+  waiting.value ? t(props.clearable ? "set.press.clear" : "set.press") : (props.modelValue ?? t("set.none")),
+);
 const stop = () => (waiting.value = false);
 </script>
 <template>
-  <button type="button" class="btn key" :class="{ waiting }" @click="waiting = true" @keydown="press" @blur="stop">
-    {{ waiting ? t("set.press") : (modelValue ?? t("set.none")) }}
+  <button type="button" class="btn key" :aria-label="`${label}: ${shown}`" :class="{ waiting }" @click="waiting = true" @keydown="press" @blur="stop">
+    {{ shown }}
   </button>
 </template>
 <style scoped>

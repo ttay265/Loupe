@@ -23,9 +23,21 @@ Lần chạy đầu, Loupe đọc league, phím tắt và tên tài khoản từ
 | `Shift + Space` | Mở lại món vừa check, danh sách đã check, cài đặt |
 | `Esc` hoặc bấm ra ngoài | Trả chuột về game |
 
-Chữ nhỏ hay to quá thì kéo **Cỡ chữ** trong cài đặt; **Cỡ panel** phóng cả khung. Panel cũng tự lớn theo chiều cao màn hình.
+Chữ nhỏ hay to quá thì kéo **Cỡ chữ** trong cài đặt (tới 160%); **Cỡ panel** phóng cả khung. Panel cũng tự lớn theo chiều cao màn hình.
 
-Có sáu màu nền trong cài đặt. "Than ấm" và "Đọc khuya" ít ánh xanh nhất, hợp khi chơi đêm. Muốn thêm theme: chép một khối trong `src/themes.css`, đổi tên, rồi khai báo ở `THEMES` (`shared/bridge.ts`) và `src/i18n.ts`.
+Có bảy màu nền trong cài đặt, gồm một bộ **Tương phản cao**. "Than ấm" và "Đọc khuya" ít ánh xanh nhất, hợp khi chơi đêm. Muốn thêm theme: chép một khối trong `src/themes.css`, đổi tên, rồi khai báo ở `THEMES` (`shared/bridge.ts`) và `src/i18n.ts`.
+
+### Font
+
+Trong cài đặt có 22 font kiểu game, chia theo dark fantasy, fantasy cổ điển, sci-fi, pixel và dễ đọc. Mặc định font chỉ đổi tên món, con số và tiêu đề; muốn đổi hết thì bật "Dùng font này cho cả chữ nhỏ". Font nào không có dấu tiếng Việt thì nhãn tiếng Việt mượn một font cùng chất.
+
+Muốn dùng font riêng: bấm "Mở thư mục font" rồi bỏ file `.ttf` hoặc `.otf` vào.
+
+Diablo 2 dùng **Exocet**, một font bán của Emigre, nên repo không kèm. Mục "Diablo 2" tự dùng Exocet nếu máy đã cài hoặc có file tên chứa "Exocet" trong thư mục font, không thì dùng Almendra SC.
+
+### Dùng bằng bàn phím và trình đọc màn hình
+
+Mở panel bằng phím giữ (`Ctrl + Alt + D`) hoặc `Shift + Space`, rồi dùng `Tab`. Trong một nhóm nút, tab hay danh sách giá thì đi bằng phím mũi tên; dừng ở một món đang bán là hiện chi tiết món đó. Kết quả giá được đọc lên một lần khi tìm xong. "Giảm chuyển động" trong cài đặt bỏ mọi hiệu ứng, kể cả khi Windows không tắt.
 
 ## Ba kiểu check
 
@@ -85,6 +97,7 @@ npm test
 
 - `engine/` và `public/data/` lấy từ [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) và Awakened PoE Trade, giấy phép MIT (`engine/LICENSE`). Loupe không phải bản chính thức của hai dự án đó, đừng báo lỗi của Loupe sang bên họ.
 - Phần lớn code của Loupe do AI viết. Exiled Exchange 2 không nhận code AI (`AI_POLICY.md`), nên đừng gửi pull request phần này về đó.
+- Các font đi kèm đều theo giấy phép OFL, xem `dist/ui/font-licenses.txt` sau khi build.
 - Tỷ giá và giá unique lấy từ [poe.ninja](https://poe.ninja), tối đa 1 lần/giờ mỗi mục. poe.ninja yêu cầu app phát hành rộng phải lấy dữ liệu qua server riêng: ai muốn phát hành file exe thì dựng proxy, hoặc tắt "Lấy tỷ giá và giá unique từ poe.ninja" trong cài đặt.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

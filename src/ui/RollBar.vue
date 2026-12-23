@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Thanh roll của mod: vạch là roll của bạn, phần sáng là khoảng đang tìm.
+// Chỉ dành cho chuột: bàn phím và trình đọc màn hình dùng ô số cùng dòng.
 import { computed, ref } from "vue";
 import { setBound } from "../state/check";
 import type { Row } from "../logic/rows";
@@ -36,7 +37,7 @@ function drag(e: PointerEvent) {
 }
 </script>
 <template>
-  <div ref="track" class="bar" @pointerdown.stop.prevent="drag" @click.stop>
+  <div ref="track" class="bar" aria-hidden="true" @pointerdown.stop.prevent="drag" @click.stop>
     <i class="rail" />
     <i class="want" :style="{ left: `${from}%`, right: `${100 - to}%` }" />
     <i class="mine" :style="{ left: `${at(roll.value)}%` }" />
@@ -46,7 +47,7 @@ function drag(e: PointerEvent) {
 <style scoped>
 .bar {
   position: relative;
-  height: 0.75rem;
+  height: 1rem;
   cursor: ew-resize;
   touch-action: none;
 }
@@ -81,13 +82,11 @@ i {
   border-radius: 50%;
   background: var(--panel);
   border: 2px solid var(--mint);
-  opacity: 0;
-  scale: 0.5;
-  transition: opacity 0.14s, scale 0.18s var(--ease);
+  scale: 0.72;
+  transition: scale 0.18s var(--ease);
 }
 .bar:hover .grip,
 .bar:active .grip {
-  opacity: 1;
   scale: 1;
 }
 </style>

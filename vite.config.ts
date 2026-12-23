@@ -1,6 +1,7 @@
 import path from "node:path";
 import vue from "@vitejs/plugin-vue";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { FIT } from "./src/logic/fonts";
 
 const at = (p: string) => path.resolve(import.meta.dirname, p);
 
@@ -14,8 +15,24 @@ export const alias = [
   { find: /^@shared\//, replacement: `${at("shared")}/` },
 ];
 
+/** Font: chỉ giữ bộ chữ Latin và Việt, bỏ .woff cũ, canh cỡ chữ cho các font đều nhau. */
+const slimFonts: Plugin = {
+  name: "slim-fonts",
+  enforce: "pre",
+  transform(code, id) {
+    const pkg = /@fontsource[\w-]*\/([\w-]+)\/[\w-]+\.css/.exec(id)?.[1];
+    if (!pkg) return;
+    return code
+      .split(/(?=\/\*)/)
+      .filter((block) => /^\/\* [\w-]+?-(latin|latin-ext|vietnamese)-/.test(block) && !/-(cyrillic|greek)/.test(block))
+      .join("")
+      .replace(/, url\([^)]+\.woff\) format\('woff'\)/g, "")
+      .replaceAll("@font-face {", `@font-face {\n  size-adjust: ${FIT[pkg] ?? 100}%;`);
+  },
+};
+
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [slimFonts, vue()],
   resolve: { alias },
   build: {
     target: "esnext",

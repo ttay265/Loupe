@@ -51,7 +51,7 @@ function drop() {
 }
 h2 {
   margin: 0;
-  font: 600 calc(1.625 * var(--fs)) / 1.2 "Grenze", serif;
+  font: 600 calc(1.625 * var(--fs)) / 1.2 var(--f-title);
 }
 p {
   margin: 0.25rem 0 0.75rem;

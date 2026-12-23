@@ -16,7 +16,7 @@ const fake: Bridge = {
     return {
       version: "preview",
       importedFromEE2: false,
-      settings: { ...defaultSettings(), uiLang: q.get("lang") === "en" ? "en" : "vi", theme: (q.get("theme") ?? "verdigris") as "verdigris", scale: Number(q.get("scale") ?? 1) },
+      settings: { ...defaultSettings(), uiLang: q.get("lang") === "en" ? "en" : "vi", theme: (q.get("theme") ?? "verdigris") as "verdigris", font: q.get("font") ?? "grenze", fontEverywhere: q.has("wide"), textScale: Number(q.get("text") ?? 1), scale: Number(q.get("scale") ?? 1) },
     };
   },
   mounted() {},
@@ -36,6 +36,13 @@ const fake: Bridge = {
     calls.push({ url });
   },
   async login() {},
+  async fonts() {
+    return Object.keys(mock.fonts);
+  },
+  async fontData(file) {
+    return mock.fonts[file] ?? null;
+  },
+  openFonts() {},
   restart() {},
   quit() {},
   onItem: (cb) => (onItem = cb),
@@ -46,6 +53,7 @@ const fake: Bridge = {
 };
 
 const mock = {
+  fonts: {} as Record<string, Uint8Array>,
   calls,
   world,
   fail: null as null | Awaited<ReturnType<Bridge["fetch"]>>,

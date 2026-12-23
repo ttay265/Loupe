@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { app, ipcMain, Menu, nativeImage, net, protocol, shell, Tray } from "electron";
 import { uIOhook } from "uiohook-napi";
 import type { BootInfo, ItemEvent, Settings, TrackArea } from "../shared/bridge";
+import { listFonts, openFonts, readFont } from "./fonts";
 import { Hotkeys } from "./hotkeys";
 import { fixCloudflareCookies, login, openExternal, proxy } from "./net";
 import { Overlay } from "./overlay";
@@ -67,6 +68,12 @@ void app.whenReady().then(() => {
   ipcMain.handle("login", () => {
     overlay.toGame(); // không thì lớp phủ nằm đè lên cửa sổ đăng nhập
     return login();
+  });
+  ipcMain.handle("fonts", () => listFonts());
+  ipcMain.handle("font-data", (_, file: string) => readFont(file));
+  ipcMain.on("open-fonts", () => {
+    overlay.toGame();
+    openFonts();
   });
   ipcMain.on("save", (_, next: Settings) => {
     settings = next;

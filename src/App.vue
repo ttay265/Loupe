@@ -17,7 +17,9 @@ const toast = shallowRef("");
 const anchor = ref(0);
 const size = viewport;
 
-const width = computed(() => Math.round(Math.min(29 * rem.value, size.value.w)));
+/** Chữ to thì panel rộng ra theo, chậm hơn chữ một chút, để dòng không bị gãy vụn. */
+const widen = computed(() => 1 + Math.max(0, settings.textScale - 1) * 0.6);
+const width = computed(() => Math.round(Math.min(29 * rem.value * widen.value, size.value.w)));
 /** Túi đồ và rương trong PoE2 rộng 370/600 chiều cao cửa sổ. */
 const gamePanel = computed(() =>
   Math.min(Math.round((size.value.h * 370) / 600), Math.max(0, size.value.w - width.value)),
@@ -119,8 +121,9 @@ addEventListener("paste", (e) => {
     </div>
   </Transition>
   <Transition name="toast">
-    <p v-if="toast && !open" class="toast cased" role="status">{{ toast }}</p>
+    <p v-if="toast && !open" class="toast cased" aria-hidden="true">{{ toast }}</p>
   </Transition>
+  <p class="sr" role="status">{{ open ? "" : toast }}</p>
 </template>
 <style scoped>
 .outside {

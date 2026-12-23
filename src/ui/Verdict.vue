@@ -4,7 +4,7 @@ import { bridge } from "../shims/bridge";
 import { listings, ninja, search, stale, verdict } from "../state/check";
 import { rates } from "../shims/Prices";
 import { formatAmount, formatMoney, humanMoney } from "../logic/money";
-import { settings } from "../state/settings";
+import { calm, settings } from "../state/settings";
 import { t } from "../i18n";
 import Orb from "./Orb.vue";
 import PriceStrip from "./PriceStrip.vue";
@@ -47,6 +47,15 @@ const working = computed(() => search.phase === "searching" || search.phase === 
 const settled = computed(() => search.phase === "done" && !stale.value);
 const stuck = computed(() => search.phase === "failed" || (settled.value && !listings.value.length));
 
+/** Đọc cho trình đọc màn hình một lần khi có kết quả, thay vì đọc con số đang chạy. */
+const spoken = computed(() => {
+  if (working.value) return t(search.phase === "waiting" ? "search.wait" : "verdict.looking", { s: search.countdown });
+  if (search.phase === "failed") return t(`problem.${search.problem!.kind}`);
+  if (stuck.value) return t("none.title");
+  if (!price.value || stale.value) return "";
+  return [`${formatAmount(price.value.amount)} ${price.value.unit}.`, advice.value, basis.value].join(" ");
+});
+
 // Con số trượt từ giá cũ sang giá mới thay vì nhảy.
 const shown = ref(price.value?.amount ?? 0);
 let raf = 0;
@@ -54,7 +63,7 @@ watch(price, (to, was) => {
   cancelAnimationFrame(raf);
   if (!to) return;
   const from = was && was.unit === to.unit ? shown.value : to.amount * 0.6;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return void (shown.value = to.amount);
+  if (calm()) return void (shown.value = to.amount);
   const t0 = performance.now();
   const run = (now: number) => {
     const p = Math.min(1, (now - t0) / 420);
@@ -67,7 +76,8 @@ watch(price, (to, was) => {
 onBeforeUnmount(() => cancelAnimationFrame(raf));
 </script>
 <template>
-  <section class="verdict">
+  <section class="verdict" :aria-label="t('col.price')">
+    <p class="sr" role="status">{{ spoken }}</p>
     <Trouble v-if="stuck" @settings="$emit('settings')" />
     <div v-if="!stuck || ninjaText" class="line" :class="{ alone: stuck }">
       <Transition v-if="!stuck" name="swap" mode="out-in" type="transition">
@@ -90,7 +100,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
         </div>
       </Transition>
     </div>
-    <PriceStrip v-if="!stuck" :hot="hot" :width="width" :unit="unit" @hover="$emit('hover', $event)" />
+    <PriceStrip v-if="!stuck" :hot="hot" :width="width" :unit="unit" :label="t('strip.label', { n: listings.length })" @hover="$emit('hover', $event)" />
   </section>
 </template>
 <style scoped>
@@ -142,7 +152,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
 .price span {
   display: block;
   margin-top: 0.125rem;
-  font: 500 calc(0.875 * var(--fs)) / 1.2 "Archivo Variable", sans-serif;
+  font: 500 calc(0.875 * var(--fs)) / 1.2 var(--f-body);
   color: var(--soft);
 }
 .coin {
@@ -150,6 +160,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
   filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.45));
 }
 .wait {
+  font-family: var(--f-title);
   font-size: calc(1.625 * var(--fs));
   color: var(--soft);
   animation: breathe 1.6s ease-in-out infinite alternate;

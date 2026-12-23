@@ -25,7 +25,7 @@ function reopen(raw: string) {
       <h1>{{ t("unid.title") }}</h1>
       <button v-for="u in candidates" :key="u.refName" type="button" class="entry" @click="chooseCandidate(u); emit('open')">
         <img v-if="u.icon && u.icon !== '%NOT_FOUND%'" :src="u.icon" alt="" />
-        <span class="name unique">{{ u.name }}</span>
+        <span class="name unique" lang="en">{{ u.name }}</span>
       </button>
     </template>
     <template v-else>
@@ -36,7 +36,7 @@ function reopen(raw: string) {
       <template v-else>
         <header><h1>{{ t("home.title") }}</h1><button type="button" class="link" @click="clearHistory">{{ t("home.clear") }}</button></header>
         <button v-for="h in history" :key="h.raw" type="button" class="entry" @click="reopen(h.raw)">
-          <span class="name" :class="h.rarity.toLowerCase()">{{ h.name }}</span>
+          <span class="name" lang="en" :class="h.rarity.toLowerCase()">{{ h.name }}</span>
           <span v-if="h.base !== h.name" class="base">{{ h.base }}</span>
           <span class="worth num">{{ say(bestWorth(h)) }}</span>
         </button>
@@ -59,7 +59,7 @@ header {
 h1 {
   margin: 0 0 0.375rem;
   padding: 0 1.25rem;
-  font: 600 calc(1.5 * var(--fs)) / 1.2 "Grenze", serif;
+  font: 600 calc(1.5 * var(--fs)) / 1.2 var(--f-title);
 }
 .entry {
   display: flex;
@@ -67,6 +67,9 @@ h1 {
   gap: 0.625rem;
   width: 100%;
   padding: 0.4375rem 1.25rem;
+}
+.entry:focus-visible {
+  outline-offset: -2px;
 }
 .entry:hover {
   background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 16%, transparent), transparent);

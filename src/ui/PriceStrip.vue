@@ -8,9 +8,9 @@ import { listings, search, stale, verdict } from "../state/check";
 import { divInEx, rates } from "../shims/Prices";
 import { formatMoney, humanMoney } from "../logic/money";
 import { swarm } from "../logic/swarm";
-import { settings } from "../state/settings";
+import { calm, settings } from "../state/settings";
 
-const props = defineProps<{ hot: string[]; width: number; unit: number }>();
+const props = defineProps<{ hot: string[]; width: number; unit: number; label: string }>();
 const emit = defineEmits<{ hover: [string[]] }>();
 
 const GHOSTS = 23;
@@ -112,7 +112,6 @@ const lens = { x: 0, w: 0, a: 0, zoom: 0, vx: 0, vw: 0, phase: 0, sweeping: fals
 let paint: Record<"line" | "faint" | "brass" | "text" | "rust" | "div" | "ex" | "chaos" | "other", RGB>;
 let frame = 0;
 let last = 0;
-const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const hex = (s: string): RGB => {
   const n = parseInt(s.trim().slice(1), 16);
@@ -193,10 +192,10 @@ function wake() {
 function tick(now: number) {
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (still.matches) dt = 5;
+  if (calm()) dt = 5;
   const moving = step(dt);
   draw();
-  frame = moving && !still.matches ? requestAnimationFrame(tick) : 0;
+  frame = moving && !calm() ? requestAnimationFrame(tick) : 0;
 }
 
 const near = (k: number, dt: number) => 1 - Math.exp(-k * dt);
@@ -216,7 +215,7 @@ function step(total: number) {
 
   let left = total;
   let energy = 0;
-  if (still.matches) {
+  if (calm()) {
     for (const b of beads) Object.assign(b, { x: b.tx, y: b.ty });
     if (target) Object.assign(lens, { x: target.x, w: target.w });
     left = 0;
@@ -402,7 +401,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
 watch([spots, lensAt, busy, stale], retarget, { flush: "post" });
 watch(() => props.hot, wake);
 watch(
-  () => settings.theme,
+  () => [settings.theme, settings.calm],
   () => {
     readColors();
     retarget();
@@ -412,8 +411,8 @@ watch(
 </script>
 <template>
   <div class="strip">
-    <canvas ref="canvas" :style="{ width: `${width}px`, height: `${height}px` }" @mousemove="point" @mouseleave="leave" />
-    <TransitionGroup name="tick" tag="div" class="ticks" :class="{ dim: stale }">
+    <canvas ref="canvas" role="img" :aria-label="label" :style="{ width: `${width}px`, height: `${height}px` }" @mousemove="point" @mouseleave="leave" />
+    <TransitionGroup name="tick" tag="div" class="ticks" aria-hidden="true" :class="{ dim: stale }">
       <span v-for="k in ticks" :key="k.label" :style="{ transform: `translateX(${k.x}px)` }"><b>{{ k.label }}</b></span>
     </TransitionGroup>
   </div>
@@ -441,7 +440,7 @@ canvas {
   transform: translateX(-50%);
   white-space: nowrap;
   font-weight: 500;
-  font-size: calc(0.8125 * var(--fs));
+  font-size: var(--small);
   color: var(--faint);
 }
 .tick-enter-from,

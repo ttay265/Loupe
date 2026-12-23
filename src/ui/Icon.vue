@@ -1,5 +1,9 @@
 <script setup lang="ts">
-defineProps<{ name: keyof typeof paths; size?: number }>();
+import { computed } from "vue";
+
+/** `size` là px ở cỡ chữ gốc; icon lớn nhỏ theo chữ. */
+const props = defineProps<{ name: keyof typeof paths; size?: number }>();
+const side = computed(() => `calc(${(props.size ?? 16) / 16} * var(--fs))`);
 </script>
 <script lang="ts">
 const paths = {
@@ -15,7 +19,7 @@ const paths = {
 };
 </script>
 <template>
-  <svg :width="size ?? 16" :height="size ?? 16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+  <svg :style="{ width: side, height: side }" viewBox="0 0 16 16" fill="none" stroke="currentColor"
     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path :d="paths[name]" />
   </svg>

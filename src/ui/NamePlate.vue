@@ -29,7 +29,7 @@ const states = computed(() => {
 });
 </script>
 <template>
-  <header class="plate">
+  <header class="plate" lang="en">
     <div v-if="icon" class="pic"><img :key="icon" :src="icon" alt="" @error="broken = icon" /></div>
     <div class="who">
       <h1 :title="c.name">{{ c.name }}</h1>
@@ -97,9 +97,10 @@ const states = computed(() => {
 }
 h1 {
   margin: 0;
-  font: 600 calc(1.8125 * var(--fs)) / 1.1 "Grenze", serif;
+  font: 600 calc(1.8125 * var(--fs)) / 1.1 var(--f-game);
   color: var(--tone);
   text-wrap: balance;
+  word-spacing: 0.08em;
   overflow-wrap: anywhere;
 }
 p {

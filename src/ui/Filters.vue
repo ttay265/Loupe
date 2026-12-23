@@ -106,10 +106,10 @@ const showTune = computed(
 </script>
 <template>
   <div class="filters">
-    <Seg v-if="f.searchRelaxed && c.active !== 'exact'" v-model="scope" :options="scopes" fill />
+    <Seg v-if="f.searchRelaxed && c.active !== 'exact'" :label="t('filter.scope')" v-model="scope" :options="scopes" fill />
     <template v-if="isBase">
-      <Seg v-if="f.itemLevel" v-model="level" :options="levels" fill :aria-label="t('filter.ilvl')" class="ilvl" />
-      <Seg v-if="f.rarity" v-model="rarity" :options="rarities" fill />
+      <Seg v-if="f.itemLevel" v-model="level" :options="levels" fill :label="t('filter.ilvl')" />
+      <Seg v-if="f.rarity" :label="t('filter.rarity')" v-model="rarity" :options="rarities" fill />
     </template>
     <div class="chips">
       <NumChip v-for="[key, filter, sign] in numbers" :key="key" :label="t(key)" :filter="filter" :sign="sign" />
@@ -147,6 +147,7 @@ const showTune = computed(
 }
 .chip.on {
   background: var(--mint-dim);
+  box-shadow: inset 0 0 0 1px var(--mint);
   color: var(--text);
 }
 </style>

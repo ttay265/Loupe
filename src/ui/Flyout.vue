@@ -69,9 +69,14 @@ const groups = computed(() => {
 });
 const anyOwn = computed(() => groups.value.some((g) => g.lines.some((l) => l.own !== undefined)));
 const fmt = (n: number) => String(Number(n.toFixed(1)));
+/** Mũi tên đi kèm màu, để không phân biệt được màu vẫn biết bên nào cao hơn. */
+const mark = (l: { own?: number; theirs?: number; better: boolean }) =>
+  l.better ? { sign: "▼", key: "fly.lower" as const }
+  : l.own! > l.theirs! ? { sign: "▲", key: "fly.higher" as const }
+  : { sign: "=", key: "fly.same" as const };
 </script>
 <template>
-  <aside class="fly cased">
+  <aside id="flyout" class="fly cased" lang="en">
     <h2 :class="String(item.rarity).toLowerCase()">{{ item.title.join(", ") }}</h2>
     <p v-if="stats.length" class="stats"><span v-for="s in stats" :key="s.name">{{ s.name }} <b>{{ s.value }}</b></span></p>
     <table>
@@ -80,7 +85,7 @@ const fmt = (n: number) => String(Number(n.toFixed(1)));
         <tr v-for="(l, n) in g.lines" :key="n" :class="{ shared: l.own !== undefined, better: l.better }">
           <td class="tier">{{ l.tier }}</td>
           <td>{{ l.text }}</td>
-          <td class="own">{{ l.own !== undefined ? fmt(l.own) : "" }}</td>
+          <td class="own"><template v-if="l.own !== undefined">{{ fmt(l.own) }}<i :title="t(mark(l).key)">{{ mark(l).sign }}</i><span class="sr">{{ t(mark(l).key) }}</span></template></td>
         </tr>
       </tbody>
     </table>
@@ -89,12 +94,12 @@ const fmt = (n: number) => String(Number(n.toFixed(1)));
 </template>
 <style scoped>
 .fly {
-  width: 25rem;
+  width: calc(12.5rem + 12.5 * var(--fs));
   padding: 1rem 1.25rem;
 }
 h2 {
   margin: 0 0 0.25rem;
-  font: 600 calc(1.375 * var(--fs)) / 1.15 "Grenze", serif;
+  font: 600 calc(1.375 * var(--fs)) / 1.15 var(--f-game);
   color: var(--normal);
 }
 h2.rare {
@@ -128,7 +133,7 @@ th {
 }
 th {
   font-weight: 500;
-  font-size: calc(0.8125 * var(--fs));
+  font-size: var(--small);
   text-align: right;
   white-space: nowrap;
   color: var(--faint);
@@ -152,6 +157,13 @@ tr {
   text-align: right;
   padding-left: 0.75rem;
   color: var(--mint);
+}
+.own i {
+  display: inline-block;
+  width: 1.1em;
+  font-style: normal;
+  font-size: 0.75em;
+  text-align: right;
 }
 .better .own {
   color: var(--rust);

@@ -20,6 +20,10 @@ if (typeof innerWidth === "number") {
   addEventListener("resize", read);
 }
 
+const reduced = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+/** Người dùng (hoặc Windows) muốn ít chuyển động. */
+export const calm = () => settings.calm || Boolean(reduced?.matches);
+
 /** Màn hình càng cao thì panel càng lớn, nhưng chậm hơn tỷ lệ thật. */
 export const rem = computed(() => {
   const auto = Math.min(1.5, Math.max(0.85, (viewport.value.h / 1080) ** 0.4));

@@ -11,7 +11,7 @@ function bump(by: number) {
 <template>
   <span class="chip" :class="{ on: !filter.disabled }" @wheel.prevent.stop="bump(-Math.sign($event.deltaY))">
     <button type="button" role="checkbox" :aria-checked="!filter.disabled" class="name"
-      @click="filter.disabled = !filter.disabled">{{ label }} {{ sign }} {{ filter.value }}</button>
+      @click="filter.disabled = !filter.disabled" @keydown.up.prevent="bump(1)" @keydown.down.prevent="bump(-1)">{{ label }} {{ sign }} {{ filter.value }}</button>
     <button type="button" class="step" tabindex="-1" :aria-label="`${label} −1`" @click="bump(-1)"><Icon name="minus" :size="12" /></button>
     <button type="button" class="step" tabindex="-1" :aria-label="`${label} +1`" @click="bump(1)"><Icon name="plus" :size="12" /></button>
   </span>
@@ -28,6 +28,7 @@ function bump(by: number) {
 }
 .chip.on {
   background: var(--mint-dim);
+  box-shadow: inset 0 0 0 1px var(--mint);
   color: var(--text);
 }
 .name {
@@ -36,13 +37,13 @@ function bump(by: number) {
 }
 .step {
   height: 100%;
-  width: 1.25rem;
+  width: 1.5rem;
   display: grid;
   place-items: center;
   color: var(--faint);
 }
 .step:last-child {
-  margin-right: 0.25rem;
+  margin-right: 0.125rem;
 }
 .step:hover,
 .name:hover {

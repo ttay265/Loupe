@@ -10,6 +10,7 @@ import { formatAmount, formatMoney, humanMoney, shortCurrency } from "../logic/m
 import { settings } from "../state/settings";
 import type { ListingType } from "@shared/bridge";
 import { t } from "../i18n";
+import { arrows } from "./arrows";
 import Icon from "./Icon.vue";
 import Orb from "./Orb.vue";
 
@@ -45,6 +46,13 @@ const levels = computed(() => {
   return [...out.values()];
 });
 const isHot = (ids: string[]) => ids.some((id) => props.hot.includes(id));
+/** Trình đọc màn hình đọc cả dòng thành một câu, thay vì từng ô rời. */
+const line = (l: Listing, extra: string[]) =>
+  [
+    `${formatAmount(l.amount)} ${shortCurrency(l.currency)}`, inOther(l), ...extra,
+    isBait(l.id) && t("row.bait"),
+  ].filter(Boolean).join(", ");
+const where = (l: Listing) => t(l.instant ? "row.instant" : `status.${l.status}`);
 const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
 </script>
 <template>
@@ -53,10 +61,10 @@ const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
       <button type="button" class="btn go" :class="{ main: dirty || search.phase === 'idle' }" :disabled="busy" @click="run()">
         {{ label }}
       </button>
-      <select v-if="!isBulk" v-model="settings.listing" class="btn" :title="t('set.listing')">
+      <select v-if="!isBulk" v-model="settings.listing" class="btn" :aria-label="t('set.listing')" :title="t('set.listing')">
         <option v-for="x in types" :key="x" :value="x">{{ t(`listing.${x}`) }}</option>
       </select>
-      <span v-if="budget < 0.6" class="budget" :title="t('budget', { p: Math.round(budget * 100) })">
+      <span v-if="budget < 0.6" class="budget" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(budget * 100)" :aria-label="t('budget.label')" :title="t('budget', { p: Math.round(budget * 100) })">
         <i :style="{ width: `${budget * 100}%` }" :class="{ low: budget < 0.35 }" />
       </span>
       <button type="button" class="open" :title="t('search.open')" @click="bridge().openExternal(tradeUrl)">
@@ -65,9 +73,11 @@ const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
       </button>
     </div>
 
-    <div v-if="listings.length && isBulk" class="list book" :class="{ dim: stale }" @mouseleave="emit('hover', [])">
-      <div class="head"><span>{{ t("col.price") }}</span><span>{{ t("col.worth") }}</span><span>{{ t("col.sellers") }}</span><span>{{ t("col.stock") }}</span></div>
-      <div v-for="(l, i) in levels" :key="l.key" class="item" :style="{ '--i': i }"
+    <div v-if="listings.length && isBulk" class="list book" role="list" :class="{ dim: stale }"
+      @mouseleave="emit('hover', [])" @focusout="emit('hover', [])" @keydown="arrows($event, '.item', false)">
+      <div class="head" aria-hidden="true"><span>{{ t("col.price") }}</span><span>{{ t("col.worth") }}</span><span>{{ t("col.sellers") }}</span><span>{{ t("col.stock") }}</span></div>
+      <div v-for="(l, i) in levels" :key="l.key" class="item" role="listitem" :tabindex="i ? -1 : 0"
+        :aria-label="line(l.first, [t('row.sellers', { n: l.ids.length }), `${t('col.stock')} ${l.stock}`])" @focus="emit('hover', l.ids)" :style="{ '--i': i }"
         :class="{ hot: isHot(l.ids), bait: isBait(l.ids[0]) }" :title="isBait(l.ids[0]) ? t('row.bait') : undefined"
         @mouseenter="emit('hover', l.ids)">
         <span class="amount"><Orb :currency="l.first.currency" /><b>{{ formatAmount(l.first.amount) }}</b> {{ shortCurrency(l.first.currency) }}</span>
@@ -77,8 +87,10 @@ const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
       </div>
     </div>
 
-    <div v-else-if="listings.length" class="list" :class="{ dim: stale }" @mouseleave="emit('hover', [])">
-      <div v-for="(l, i) in listings" :key="l.id" class="item" :style="{ '--i': i }"
+    <div v-else-if="listings.length" class="list" role="list" :class="{ dim: stale }"
+      @mouseleave="emit('hover', [])" @focusout="emit('hover', [])" @keydown="arrows($event, '.item', false)">
+      <div v-for="(l, i) in listings" :key="l.id" class="item" role="listitem" :tabindex="i ? -1 : 0"
+        :aria-label="line(l, [where(l), l.age])" :aria-describedby="hot[0] === l.id ? 'flyout' : undefined" @focus="emit('hover', [l.id])" :style="{ '--i': i }"
         :class="{ hot: isHot([l.id]), bait: isBait(l.id) }" :title="isBait(l.id) ? t('row.bait') : undefined"
         @mouseenter="emit('hover', [l.id])">
         <span class="amount"><Orb :currency="l.currency" /><b>{{ formatAmount(l.amount) }}</b> {{ shortCurrency(l.currency) }}</span>
@@ -88,8 +100,7 @@ const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
         <span class="gap" />
         <span v-if="isBase && l.quality">{{ l.quality.replace("+", "Q") }}</span>
         <span v-if="l.itemLevel && check!.active !== 'unique'">ilvl {{ l.itemLevel }}</span>
-        <Icon v-if="l.instant" name="bolt" :size="13" class="instant"><title>{{ t("row.instant") }}</title></Icon>
-        <i v-else class="status" :class="l.status" />
+        <span class="how" :title="where(l)"><Icon v-if="l.instant" name="bolt" :size="13" class="instant" /><i v-else class="status" :class="l.status" /></span>
         <span class="age">{{ l.age }}</span>
       </div>
     </div>
@@ -178,6 +189,10 @@ select.btn {
     translate: 0 0.375rem;
   }
 }
+.item:focus-visible {
+  outline-offset: -2px;
+  scroll-margin: 4rem 0 2rem;
+}
 .item::before {
   content: "";
   position: absolute;
@@ -215,18 +230,25 @@ select.btn {
 .instant {
   color: var(--mint);
 }
+.how {
+  display: grid;
+  place-items: center;
+  width: 0.875rem;
+}
+/* khác cả hình lẫn màu: online đặc, afk nửa vầng, offline rỗng */
 .status {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin: 0 3px;
+  width: 0.5625rem;
+  height: 0.5625rem;
   border-radius: 50%;
-  background: var(--line);
+  border: 1.5px solid var(--edge);
 }
 .status.online {
+  border-color: var(--mint);
   background: var(--mint);
 }
 .status.afk {
-  background: var(--chaos);
+  border-color: var(--chaos);
+  background: linear-gradient(90deg, var(--chaos) 50%, transparent 50%);
 }
 .age {
   min-width: calc(5.75 * var(--fs));
@@ -245,7 +267,7 @@ select.btn {
 }
 .book .head {
   height: calc(1.5 * var(--fs));
-  font-size: calc(0.8125 * var(--fs));
+  font-size: var(--small);
   color: var(--faint);
 }
 .book span:nth-child(n + 3) {

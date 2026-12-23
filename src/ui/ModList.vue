@@ -60,7 +60,7 @@ h2 {
   gap: 0.75rem;
   margin: 0;
   padding: 0.25rem 1.25rem 0.0625rem;
-  font: 500 calc(1.0938 * var(--fs)) / 1.3 "Grenze", serif;
+  font: 500 calc(1.0938 * var(--fs)) / 1.3 var(--f-title);
   color: var(--soft);
 }
 h2::after {

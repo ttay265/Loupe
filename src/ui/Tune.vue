@@ -12,9 +12,9 @@ function tune(dir: 1 | -1) {
 <template>
   <span class="tune" :title="t('tolerance.hint')" @wheel.prevent.stop="tune($event.deltaY > 0 ? 1 : -1)">
     {{ t("tolerance") }}
-    <button type="button" :disabled="check!.tolerance <= STEPS[0]" aria-label="−" @click="tune(-1)">−</button>
-    <b>{{ check!.tolerance }}%</b>
-    <button type="button" :disabled="check!.tolerance >= STEPS.at(-1)!" aria-label="+" @click="tune(1)">+</button>
+    <button type="button" :disabled="check!.tolerance <= STEPS[0]" :aria-label="t('tolerance.less')" @click="tune(-1)">−</button>
+    <b aria-live="polite">{{ check!.tolerance }}%</b>
+    <button type="button" :disabled="check!.tolerance >= STEPS.at(-1)!" :aria-label="t('tolerance.more')" @click="tune(1)">+</button>
   </span>
 </template>
 <style scoped>
@@ -24,6 +24,7 @@ function tune(dir: 1 | -1) {
   align-items: center;
   gap: 0.125rem;
   color: var(--faint);
+  white-space: nowrap;
 }
 b {
   font-weight: 600;
@@ -42,6 +43,6 @@ button:hover:not(:disabled) {
   background: var(--raised);
 }
 button:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
 }
 </style>
