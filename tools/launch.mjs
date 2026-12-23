@@ -27,8 +27,12 @@ fs.writeFileSync(LOG, "");
 function step(title, command, args) {
   process.stdout.write(`${title}... `);
   const t0 = Date.now();
+  const options = { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 };
   // npm trên Windows là file .cmd nên phải đi qua shell; tham số đều là hằng số.
-  const r = spawnSync(command, args, { cwd: ROOT, encoding: "utf8", shell: win && command === "npm", maxBuffer: 1 << 28 });
+  const r =
+    win && command === "npm"
+      ? spawnSync([command, ...args].join(" "), { ...options, shell: true })
+      : spawnSync(command, args, options);
   fs.appendFileSync(LOG, `\n> ${command} ${args.join(" ")}\n${r.stdout ?? ""}${r.stderr ?? ""}${r.error ?? ""}\n`);
   const ok = r.status === 0;
   console.log(ok ? `xong (${((Date.now() - t0) / 1000).toFixed(0)}s)` : "lỗi");

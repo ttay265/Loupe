@@ -3,6 +3,11 @@ setlocal
 title Loupe
 cd /d "%~dp0"
 
+rem GitHub Desktop co kem Git nhung khong dua vao PATH
+where git >nul 2>nul
+if errorlevel 1 for /d %%d in ("%LOCALAPPDATA%\GitHubDesktop\app-*") do if exist "%%d\resources\app\git\cmd\git.exe" set "DESKTOP_GIT=%%d\resources\app\git\cmd"
+if defined DESKTOP_GIT set "PATH=%DESKTOP_GIT%;%PATH%"
+
 where git >nul 2>nul
 if errorlevel 1 (
   echo May chua co Git. Tai tai https://git-scm.com/download/win roi chay lai.
