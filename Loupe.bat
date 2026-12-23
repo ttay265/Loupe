@@ -6,12 +6,12 @@ cd /d "%~dp0"
 rem Phong khi Git hoac Node da cai nhung chua co trong PATH
 set "PATH=%PATH%;%ProgramFiles%\Git\cmd;%ProgramFiles%\nodejs"
 
-git --version >nul 2>nul
+git --version >nul
 if errorlevel 1 (
   echo May chua co Git. Tai tai https://git-scm.com/download/win roi chay lai.
   goto fail
 )
-node --version >nul 2>nul
+node --version >nul
 if errorlevel 1 (
   echo May chua co Node.js. Tai ban LTS tai https://nodejs.org roi chay lai.
   goto fail
