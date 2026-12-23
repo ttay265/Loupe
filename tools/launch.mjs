@@ -87,7 +87,7 @@ function take(commit) {
   if (!commit) return;
   const news = out("log", "--no-merges", "--format=  - %s", `HEAD..${commit}`);
   if (git("merge-base", "--is-ancestor", commit, "HEAD").status === 0) return;
-  const r = git("merge", "--quiet", "--no-edit", "--autostash", commit);
+  const r = git("merge", "--quiet", "--autostash", "-m", "Gộp code mới", commit);
   if (r.status === 0) return console.log(`Có thay đổi mới:\n${news}`);
   git("merge", "--abort");
   console.log(`Chưa gộp được vì code trên máy đụng với bản mới:\n${r.stdout}${r.stderr}\nDùng code đang có.`);
