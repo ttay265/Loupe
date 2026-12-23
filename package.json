@@ -16,6 +16,7 @@
     "preview-ui": "node tools/make-index.mjs && vite --mode preview-ui",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "node tools/make-index.mjs && vitest run",
+    "release": "node tools/release.mjs",
     "sync-engine": "node tools/sync-engine.mjs",
     "package": "npm run bundle && electron-builder --win --x64 --publish never"
   },

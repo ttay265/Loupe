@@ -1,0 +1,37 @@
+name: Phát hành
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+concurrency:
+  group: release
+
+# Số phiên bản trên master chưa có tag thì kiểm tra lại, gắn tag và tạo Release.
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.version.outputs.new
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - if: steps.version.outputs.new
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm test && npm run bundle
+      - if: steps.version.outputs.new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          node tools/release.mjs --notes > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Loupe $TAG" --notes-file "$RUNNER_TEMP/notes.md"

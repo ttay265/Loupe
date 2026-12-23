@@ -1,0 +1,15 @@
+name: Báo lỗi
+description: Có gì đó chạy sai
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: Chuyện gì xảy ra, description: "Bạn làm gì, thấy gì, đáng lẽ phải ra sao. Có ảnh thì kèm." }
+    validations: { required: true }
+  - type: textarea
+    id: item
+    attributes: { label: Món đồ, description: "Chữ của món (Ctrl + C trong game), nếu lỗi khi check giá.", render: text }
+  - type: input
+    id: version
+    attributes: { label: Phiên bản Loupe }
+    validations: { required: true }

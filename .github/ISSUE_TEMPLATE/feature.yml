@@ -1,0 +1,11 @@
+name: Đề xuất tính năng
+description: Muốn Loupe làm được thêm gì
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: Đang vướng gì, description: "Lúc nào trong game thì cần tới, hiện phải làm thế nào." }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: Muốn nó hoạt động ra sao }

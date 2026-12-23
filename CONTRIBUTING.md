@@ -4,7 +4,7 @@
 2. Sửa, rồi chạy `npm run typecheck` và `npm test`.
 3. Mở pull request vào `master`. Hai bước kiểm tra `test` và `exe` phải xanh, và chủ repo phải duyệt thì mới merge được. Đẩy thêm commit sau khi đã duyệt thì cần duyệt lại.
 
-Mỗi pull request chỉ làm một việc. Tính năng lớn thì mở issue hỏi trước để khỏi làm phí công.
+Mỗi pull request chỉ làm một việc, và ghi một dòng dưới `## Chưa phát hành` trong `CHANGELOG.md` nếu người chơi thấy khác. Số phiên bản do chủ repo tăng. Tính năng lớn thì mở issue hỏi trước để khỏi làm phí công.
 
 ## Chạy khi phát triển
 
