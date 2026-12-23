@@ -64,10 +64,10 @@ Cần Node 22 trở lên.
 
 ```shell
 npm install
-npm start            # build rồi mở
+npm run build        # ra release/Loupe/Loupe.exe, đúng code đang có trên máy
+npm start            # chạy thẳng từ mã nguồn, không tạo exe
 npm test
 npm run preview-ui   # xem giao diện trong trình duyệt với dữ liệu giả
-npm run exe          # build release/Loupe/Loupe.exe
 npm run package      # bộ cài và bản portable, khi muốn đưa cho người khác
 ```
 

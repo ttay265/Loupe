@@ -25,6 +25,14 @@ if not exist "loupe\.git" (
   if errorlevel 1 goto fail
 )
 cd loupe
+rem Launcher cu chi lay code tu origin, khong biet loupe.bundle: gop ho no mot lan
+findstr /c:"loupe.bundle" tools\launch.mjs >nul 2>nul
+if not errorlevel 1 goto run
+if not exist "..\loupe.bundle" goto run
+git fetch --quiet ..\loupe.bundle master
+if errorlevel 1 goto run
+git merge --quiet --autostash -m "Gop code moi" FETCH_HEAD
+if errorlevel 1 git merge --abort
 
 :run
 chcp 65001 >nul

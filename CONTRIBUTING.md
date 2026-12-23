@@ -12,6 +12,7 @@ Mỗi pull request chỉ làm một việc. Tính năng lớn thì mở issue h�
 npm ci
 npm run preview-ui   # giao diện trong trình duyệt, dữ liệu giả, không cần game
 npm start            # app thật
+npm run build        # ra release/Loupe/Loupe.exe
 ```
 
 ## Vài điều cần giữ

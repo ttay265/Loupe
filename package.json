@@ -10,14 +10,14 @@
   "author": "Loupe",
   "main": "dist/main.cjs",
   "scripts": {
-    "build": "node tools/make-index.mjs && vite build && node tools/build-main.mjs",
-    "start": "npm run build && electron .",
+    "build": "node tools/launch.mjs --build --no-pull",
+    "bundle": "node tools/make-index.mjs && vite build && node tools/build-main.mjs",
+    "start": "npm run bundle && electron .",
     "preview-ui": "node tools/make-index.mjs && vite --mode preview-ui",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "node tools/make-index.mjs && vitest run",
     "sync-engine": "node tools/sync-engine.mjs",
-    "exe": "npm run build && node tools/pack.mjs",
-    "package": "npm run build && electron-builder --win --x64 --publish never"
+    "package": "npm run bundle && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
     "electron-overlay-window": "5.0.1",

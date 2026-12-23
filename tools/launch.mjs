@@ -1,5 +1,6 @@
 // Loupe.bat gọi file này: lấy code mới, build lại exe nếu có gì thay đổi, rồi mở.
-//   --build   chỉ build, không mở
+//   --build     chỉ build, không mở
+//   --no-pull   không lấy code mới, build đúng code đang có (npm run build)
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -48,7 +49,7 @@ function step(title, command, args) {
   return ok;
 }
 
-pull();
+if (!process.argv.includes("--no-pull")) pull();
 const want = { code: codeKey(), deps: depsKey() };
 const have = readStamp();
 const stale = !fs.existsSync(EXE) || have.code !== want.code || have.deps !== want.deps;
@@ -63,7 +64,9 @@ if (stale) {
   }
   console.log(`Loupe ${version()} (${out("log", "-1", "--format=%h %s")})`);
 }
-if (!process.argv.includes("--build")) {
+if (process.argv.includes("--build")) {
+  console.log(stale ? EXE : `Code không đổi, bản đã build vẫn mới: ${EXE}`);
+} else {
   if (!stale && running()) console.log("Loupe đang chạy sẵn, không có gì mới.");
   else open();
 }
@@ -128,7 +131,7 @@ function build() {
   // npm có thể được cài đặt để không tự chạy script của gói, khi đó Electron chưa được tải.
   if (!fs.existsSync(path.join(runtime, "dist")))
     if (!step("Tải Electron", process.execPath, [path.join(runtime, "install.js")])) return false;
-  if (!step("Build", "npm", ["run", "build"])) return false;
+  if (!step("Build", "npm", ["run", "bundle"])) return false;
   close();
   if (!step("Tạo Loupe.exe", process.execPath, [path.join(ROOT, "tools/pack.mjs")])) return false;
   fs.writeFileSync(STAMP, JSON.stringify(want));

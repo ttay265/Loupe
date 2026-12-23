@@ -1,6 +1,6 @@
 // Ghép dist/ với Electron có sẵn trong node_modules thành release/Loupe/Loupe.exe.
 // Lần đầu chép cả bộ Electron; các lần sau chỉ thay app.asar nên mất vài giây.
-//   npm run exe
+//   npm run build
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
