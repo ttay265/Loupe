@@ -129,14 +129,13 @@ function running() {
 }
 /** Windows khóa file của app đang chạy, nên phải tắt Loupe trước khi thay. */
 function close() {
-  if (!running()) return;
-  console.log("Tắt Loupe đang chạy để thay bản mới.");
   const kill = (...force) =>
     win ? spawnSync("taskkill", ["/IM", "Loupe.exe", ...force]) : spawnSync("pkill", ["-f", EXE]);
-  kill();
+  if (kill().status !== 0) return;
+  console.log("Tắt Loupe đang chạy để thay bản mới.");
   const wait = new Int32Array(new SharedArrayBuffer(4));
   for (let i = 0; i < 20 && running(); i++) Atomics.wait(wait, 0, 0, 200);
-  if (running()) kill("/F", "/T");
+  kill("/F", "/T");
   Atomics.wait(wait, 0, 0, 500);
 }
 function open() {
