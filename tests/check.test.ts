@@ -169,7 +169,7 @@ describe("kết quả thật đã ghi lại", () => {
     expect(search.problem).toBeNull();
     expect(listings.value.reduce((sum, l) => sum + l.count, 0)).toBe(10);
     const first = listings.value[0];
-    expect(first).toMatchObject({ amount: 2, currency: "regal", instant: true, seller: "joukerone#4206" });
+    expect(first).toMatchObject({ amount: 2, currency: "regal", instant: true, seller: "nguoiban1#0000" });
     expect(first.item!.explicitMods!.map((m) => m.text)).toContain("14% increased Rarity of Items found");
   });
 });

@@ -53,8 +53,9 @@ for (const lang of LANGS) {
   for (const f of DATA_FILES)
     fs.copyFileSync(path.join(dataFrom, lang, f), path.join(dataTo, lang, f));
 }
-for (const f of ["item-drop.json", "patrons.json"])
-  fs.copyFileSync(path.join(dataFrom, f), path.join(dataTo, f));
+fs.copyFileSync(path.join(dataFrom, "item-drop.json"), path.join(dataTo, "item-drop.json"));
+// Engine có đọc file này, nhưng danh sách người ủng hộ là của EE2 nên không chép theo.
+fs.writeFileSync(path.join(dataTo, "patrons.json"), "[]\n");
 
 const commit = execFileSync("git", ["-C", src, "rev-parse", "HEAD"]).toString().trim();
 const date = execFileSync("git", ["-C", src, "log", "-1", "--format=%cs"]).toString().trim();

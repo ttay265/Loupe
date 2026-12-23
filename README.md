@@ -6,7 +6,7 @@ Phần đọc item, dữ liệu mod và cách tạo câu tìm lấy từ [Exiled
 
 ## Chạy
 
-Bấm đúp `Loupe.bat`. File này lấy code mới (nếu có), build lại `release/Loupe/Loupe.exe` khi code thay đổi, rồi mở app. Lần đầu mất vài phút để tải thư viện, các lần sau chỉ vài giây. Tự sửa code rồi bấm lại cũng được: nó nhận ra và build lại.
+Tải repo về bằng `git clone`, rồi bấm đúp `Loupe.bat`. File này lấy code mới (nếu có), build lại `release/Loupe/Loupe.exe` khi code thay đổi, rồi mở app. Lần đầu mất vài phút để tải thư viện, các lần sau chỉ vài giây. Tự sửa code rồi bấm lại cũng được: nó nhận ra và build lại.
 
 Cần [Git](https://git-scm.com/download/win) và [Node.js](https://nodejs.org) 22.12 trở lên. Build lỗi thì xem `release/build.log`.
 
@@ -81,10 +81,10 @@ npm test
 | `src/ui/` | Giao diện Vue |
 | `main/` | Cửa sổ overlay, phím tắt, clipboard, mạng |
 
-## Trước khi chia sẻ cho người khác
+## Nguồn dữ liệu và giấy phép
 
-- Exiled Exchange 2 không nhận code do AI viết (`AI_POLICY.md`). Fork riêng thì giấy phép MIT cho phép, nhưng đừng gửi pull request phần này về đó.
-- poe.ninja yêu cầu app phát hành rộng phải lấy dữ liệu qua server riêng. Loupe tải mỗi mục tối đa 1 lần/giờ, hợp với dùng cá nhân. Nếu phát hành, hãy dựng proxy hoặc tắt "Lấy tỷ giá và giá unique từ poe.ninja"; khi đó tỷ giá lấy từ sàn currency của trang trade.
-- Giữ lại `engine/LICENSE` và `LICENSE`.
+- `engine/` và `public/data/` lấy từ [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) và Awakened PoE Trade, giấy phép MIT (`engine/LICENSE`). Loupe không phải bản chính thức của hai dự án đó, đừng báo lỗi của Loupe sang bên họ.
+- Phần lớn code của Loupe do AI viết. Exiled Exchange 2 không nhận code AI (`AI_POLICY.md`), nên đừng gửi pull request phần này về đó.
+- Tỷ giá và giá unique lấy từ [poe.ninja](https://poe.ninja), tối đa 1 lần/giờ mỗi mục. poe.ninja yêu cầu app phát hành rộng phải lấy dữ liệu qua server riêng: ai muốn phát hành file exe thì dựng proxy, hoặc tắt "Lấy tỷ giá và giá unique từ poe.ninja" trong cài đặt.
 
-Loupe không liên quan tới Grinding Gear Games.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
