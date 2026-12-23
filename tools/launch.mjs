@@ -130,12 +130,13 @@ function running() {
 /** Windows khóa file của app đang chạy, nên phải tắt Loupe trước khi thay. */
 function close() {
   const kill = (...force) =>
-    win ? spawnSync("taskkill", ["/IM", "Loupe.exe", ...force]) : spawnSync("pkill", ["-f", EXE]);
-  if (kill().status !== 0) return;
-  console.log("Tắt Loupe đang chạy để thay bản mới.");
+    (win ? spawnSync("taskkill", ["/IM", "Loupe.exe", ...force]) : spawnSync("pkill", ["-f", EXE])).status === 0;
+  // Overlay không có cửa sổ thường nên taskkill nhẹ có thể bị từ chối, khi đó phải ép.
+  const asked = kill();
   const wait = new Int32Array(new SharedArrayBuffer(4));
-  for (let i = 0; i < 20 && running(); i++) Atomics.wait(wait, 0, 0, 200);
-  kill("/F", "/T");
+  for (let i = 0; asked && i < 15 && running(); i++) Atomics.wait(wait, 0, 0, 200);
+  if (!kill("/F", "/T") && !asked) return;
+  console.log("Đã tắt Loupe đang chạy để thay bản mới.");
   Atomics.wait(wait, 0, 0, 500);
 }
 function open() {

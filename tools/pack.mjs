@@ -105,7 +105,11 @@ function replace(from, to) {
   fs.rmSync(old, { recursive: true, force: true });
   if (fs.existsSync(to)) fs.renameSync(to, old);
   if (fs.existsSync(from)) fs.renameSync(from, to);
-  fs.rmSync(old, { recursive: true, force: true });
+  try {
+    fs.rmSync(old, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch {
+    // Còn bị khóa thì để đó, lần build sau dọn.
+  }
 }
 
 if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url))
