@@ -6,7 +6,7 @@ Mỗi bản ghi theo góc nhìn người chơi. Số phiên bản: sửa lỗi t
 
 ## 0.7.0 (2026-12-24)
 
-- Rê chuột vào món đang bán: thẻ món giờ giống web trade. Enchant và rune, skill, implicit nằm riêng từng khối, mod có màu, kèm nhãn Fractured, Desecrated, Crafted, Forgemark.
+- Rê chuột vào món đang bán: thẻ món giờ giống web trade. Enchant và rune, skill, implicit nằm riêng từng khối, mod mang đúng tông màu của trang trade, kèm nhãn Fractured, Desecrated, Crafted, Forgemark.
 - Chọn được con số to ở giữa là giá nên treo hay giá thấp nhất trong vùng, ở phần cài đặt.
 
 ## 0.6.0 (2026-12-24)

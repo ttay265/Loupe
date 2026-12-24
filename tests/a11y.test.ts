@@ -57,6 +57,25 @@ describe.each(THEMES)("theme %s", (theme) => {
   });
 });
 
+describe("thẻ món màu trang trade", () => {
+  const block = css.split(".fly {")[1].split("}")[0];
+  const own = Object.fromEntries([...block.matchAll(/--([\w-]+): (#\w{6})/g)].map((m) => [m[1], m[2]]));
+  const part = Number(/--band: (\d+)%/.exec(block)![1]) / 100;
+  // các màu trang trade không có trong ảnh mẫu thì vẫn lấy từ theme
+  it.each(THEMES.filter((x) => x !== "contrast"))("đủ tương phản khi app dùng theme %s", (theme) => {
+    const c = { ...palette(theme), ...own };
+    const names = ["text", "soft", "faint", "rust", "mint", "normal", "magic", "rare", "unique", "enchant", "implicit", "prefix", "suffix",
+      "fractured", "desecrated", "desecrated-text", "crafted", "forgemark", "mutated"];
+    const low = names.map((n) => [n, contrast(c[n], c.panel)] as const).filter(([, r]) => r < 4.5);
+    for (const [side, text] of [["fractured-side", "fractured"], ["desecrated-side", "desecrated-text"], ["crafted", "crafted"], ["forgemark", "forgemark"], ["mutated", "mutated"]])
+      for (const n of [text, "prefix", "suffix", "text"]) {
+        const r = contrast(c[n], mix(c[side], c.panel, part));
+        if (r < 4.5) low.push([`${n}/${side}`, r]);
+      }
+    expect(low).toEqual([]);
+  });
+});
+
 describe("font", () => {
   const files = path.join(import.meta.dirname, "../node_modules/@fontsource");
   const slug = (family: string) => family.toLowerCase().replace(/ /g, "-");

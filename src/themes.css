@@ -252,3 +252,28 @@
   --chaos: #f2a576;
   --other: #b4cbc3;
 }
+
+/* thẻ món đang bán: màu của trang trade, giống nhau ở mọi theme. Đỏ Corrupted và cam unique
+   sáng hơn bản gốc một chút cho đủ AA. "Tương phản cao" giữ bộ màu riêng. */
+:root:not([data-theme="contrast"]) .fly {
+  --band: 24%;
+  --panel: #000000;
+  --line: #4c3d21;
+  --brass: #a2945f;
+  --text: #ffffff;
+  --soft: #8f8f8f;
+  --faint: #7f7f7f;
+  --rust: #f0443a;
+  --normal: #c8c8c8;
+  --magic: #8888ff;
+  --rare: #ffff77;
+  --unique: #c2703a;
+  --enchant: #b4b4ff;
+  --implicit: #b4b4ff;
+  --prefix: #e07876;
+  --suffix: #87aef0;
+  --fractured: #a29162;
+  --fractured-side: #c8302c;
+  --desecrated-text: #8888ff;
+  --desecrated-side: #a9c838;
+}

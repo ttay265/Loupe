@@ -81,8 +81,10 @@ watch([() => props.listing, () => props.unit, () => settings.textScale, viewport
 }
 h2 {
   margin: 0 0 0.375rem;
+  padding: 0.25rem 0 0.3125rem;
   font: 600 calc(1.375 * var(--fs)) / 1.1 var(--f-game);
   color: var(--rank);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rank) 15%, transparent) 25% 75%, transparent);
 }
 h2 span {
   display: block;
@@ -92,7 +94,7 @@ p {
 }
 .block {
   padding: 0.3125rem 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rank) 55%, var(--line)), transparent) top / 100% 1px no-repeat;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brass) 65%, var(--line)), transparent) top / 100% 1px no-repeat;
 }
 .block:last-child {
   padding-bottom: 0;
@@ -121,6 +123,7 @@ p {
 }
 .mod {
   --tint: var(--magic);
+  --ink: var(--tint);
   position: relative;
   display: grid;
   grid-template-columns: var(--col) minmax(0, 1fr) var(--col);
@@ -131,15 +134,20 @@ p {
 .enchant .mod {
   --tint: var(--enchant);
 }
+.implicit .mod {
+  --tint: var(--implicit, var(--magic));
+}
 .skill .mod {
   --tint: var(--text);
   display: block;
 }
 .mod.fractured {
   --tint: var(--fractured);
+  --ink: var(--fractured-side, var(--fractured));
 }
 .mod.desecrated {
-  --tint: var(--desecrated);
+  --tint: var(--desecrated-text, var(--desecrated));
+  --ink: var(--desecrated-side, var(--desecrated));
 }
 .mod.forgemark {
   --tint: var(--forgemark);
@@ -153,7 +161,7 @@ p {
 }
 /* dải màu hai bên chữ, dừng trước cột "của bạn" để không lẫn với mũi tên */
 .mod:is(.fractured, .desecrated, .forgemark, .mutated, .breach, .crafted)::before {
-  --side: color-mix(in srgb, var(--tint) var(--band), transparent);
+  --side: color-mix(in srgb, var(--ink) var(--band), transparent);
   content: "";
   position: absolute;
   inset: 0.5px 0;
@@ -180,6 +188,9 @@ em {
   padding: 0 0.3em;
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent);
+}
+.desecrated em {
+  color: var(--desecrated);
 }
 .tier {
   padding-left: 0.25rem;
