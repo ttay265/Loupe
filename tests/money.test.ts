@@ -73,6 +73,9 @@ it("lấy cài đặt từ Exiled Exchange 2, bỏ qua giá trị lạ", () => {
     leagueId: "HC X", overlayKey: "F6", peekMod: "Alt", peekKey: "Q", lockKey: null, listing: "securable", tolerance: 40,
   });
   expect(fromEE2({}).peekKey).toBe("D");
+  expect(fromEE2({}).hideoutKey).toBe("F5");
+  expect(fromEE2({ commands: [{ text: "/hideout", hotkey: "F7", send: true }] }).hideoutKey).toBe("F7");
+  expect(fromEE2({ commands: [{ text: "/hideout", hotkey: null, send: true }] }).hideoutKey).toBeNull();
 });
 
 it("poe.ninja tắt thì lấy tỷ giá từ sàn currency của trang trade", async () => {

@@ -21,6 +21,7 @@ Lần chạy đầu, Loupe đọc league, phím tắt và tên tài khoản từ
 | `Ctrl + D` | Xem nhanh. Rời chuột là đóng; giữ `Ctrl` rồi đưa chuột vào panel để chỉnh |
 | `Ctrl + Alt + D` | Mở và giữ panel |
 | `Shift + Space` | Mở lại món vừa check, danh sách đã check, cài đặt |
+| `F5` | Về hideout (gửi `/hideout`), đổi hoặc bỏ phím trong cài đặt |
 | `Esc` hoặc bấm ra ngoài | Trả chuột về game |
 
 Chữ nhỏ hay to quá thì kéo **Cỡ chữ** trong cài đặt (tới 160%); **Cỡ panel** phóng cả khung. Panel cũng tự lớn theo chiều cao màn hình.

@@ -14,6 +14,7 @@ export function readItem(pressCopy: () => void, opts: { delay: number; restore: 
 }
 
 async function read(pressCopy: () => void, { delay, restore }: { delay: number; restore: boolean }) {
+  await lent; // vừa gửi lệnh chat: đợi trả clipboard, không thì đọc nhầm món cũ
   let before = clipboard.readText();
   if (isItem(before)) {
     // Text cũ còn đó thì không phân biệt được với text mới.
@@ -32,6 +33,21 @@ async function read(pressCopy: () => void, { delay, restore }: { delay: number; 
   }
   if (restore) clipboard.writeText(before);
   throw new Error("no item text");
+}
+
+let lent: Promise<void> | undefined;
+
+/** Mượn clipboard để dán một đoạn vào game rồi trả lại như cũ. Trả về false nếu clipboard đang bận. */
+export function lendClipboard(text: string, paste: () => void) {
+  if (lent || reading) return false;
+  const before = clipboard.readText();
+  clipboard.writeText(text);
+  paste();
+  lent = sleep(120).then(() => {
+    if (clipboard.readText() === text) clipboard.writeText(before);
+    lent = undefined;
+  });
+  return true;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

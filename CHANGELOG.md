@@ -4,6 +4,10 @@ Mỗi bản ghi theo góc nhìn người chơi. Số phiên bản: sửa lỗi t
 
 ## Chưa phát hành
 
+## 0.5.0 (2026-12-24)
+
+- Bấm `F5` để về hideout. Đổi hoặc bỏ phím trong cài đặt.
+
 ## 0.4.0 (2026-12-23)
 
 - 22 font kiểu game, và thêm được font riêng.

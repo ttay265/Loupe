@@ -16,6 +16,8 @@ export interface Settings {
   /** Mở panel và khóa chuột vào đó luôn. */
   lockKey: string | null;
   overlayKey: string;
+  /** Gõ /hideout vào chat. */
+  hideoutKey: string | null;
 
   listing: ListingType;
   /** Phần trăm cho phép thấp hơn roll của món đang check. */
@@ -51,6 +53,7 @@ export const defaultSettings = (): Settings => ({
   peekKey: "D",
   lockKey: "Ctrl + Alt + D",
   overlayKey: "Shift + Space",
+  hideoutKey: "F5",
   listing: "securable",
   tolerance: 10,
   coreCurrency: "exalted",

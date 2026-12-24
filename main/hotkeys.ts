@@ -4,7 +4,7 @@ import { globalShortcut, screen } from "electron";
 import { uIOhook, UiohookKey } from "uiohook-napi";
 import { isModKey, KeyToElectron } from "../engine/ipc/KeyToCode";
 import type { ItemEvent, Settings } from "../shared/bridge";
-import { readItem } from "./clipboard";
+import { lendClipboard, readItem } from "./clipboard";
 import type { Overlay } from "./overlay";
 
 type KeyName = keyof typeof UiohookKey;
@@ -21,6 +21,7 @@ export class Hotkeys {
   private live = false;
   private settings!: Settings;
   private warned = "";
+  private lastChat = 0;
 
   constructor(
     private overlay: Overlay,
@@ -33,7 +34,7 @@ export class Hotkeys {
 
   update(settings: Settings) {
     this.settings = settings;
-    const { peekMod, peekKey, lockKey, overlayKey } = settings;
+    const { peekMod, peekKey, lockKey, overlayKey, hideoutKey } = settings;
     const list: Binding[] = [];
     if (peekKey) list.push({ keys: `${peekMod} + ${peekKey}`, run: (k) => this.copy(k, false) });
     if (lockKey) list.push({ keys: lockKey, run: (k) => this.copy(k, true) });
@@ -44,6 +45,7 @@ export class Hotkeys {
         this.overlay.toggle();
       },
     });
+    if (hideoutKey) list.push({ keys: hideoutKey, run: (k) => this.chat(k, "/hideout") });
     const seen = new Set(RESERVED);
     this.bindings = list.filter(({ keys }) => !seen.has(keys) && seen.add(keys));
     this.overlay.setKey(overlayKey);
@@ -63,6 +65,16 @@ export class Hotkeys {
     const note = busy.join();
     if (busy.length && note !== this.warned) this.send.busy(busy);
     this.warned = note;
+  }
+
+  /** Một lần bấm gửi đúng một lệnh: đè phím thì hệ điều hành lặp lại liên tục, phải bỏ qua. */
+  private chat(keys: string, command: string) {
+    const now = Date.now();
+    const repeated = now - this.lastChat < 1100;
+    this.lastChat = now;
+    if (repeated) return;
+    release(keys);
+    if (!lendClipboard(command, sendChat)) this.lastChat = 0;
   }
 
   private copy(keys: string, locked: boolean) {
@@ -94,6 +106,17 @@ function pressCopy(held: string[]) {
   if (ctrl) uIOhook.keyToggle(UiohookKey.Ctrl, "down");
   uIOhook.keyTap(UiohookKey.C);
   if (ctrl) setTimeout(() => up("Ctrl"), 10);
+}
+
+/** Trình tự của typeInChat trong EE2: mở chat, dán, gửi, rồi trả lại dòng chat trước đó. */
+function sendChat() {
+  uIOhook.keyTap(UiohookKey.Enter);
+  uIOhook.keyTap(UiohookKey.V, [UiohookKey.Ctrl]);
+  uIOhook.keyTap(UiohookKey.Enter);
+  uIOhook.keyTap(UiohookKey.Enter);
+  uIOhook.keyTap(UiohookKey.ArrowUp);
+  uIOhook.keyTap(UiohookKey.ArrowUp);
+  uIOhook.keyTap(UiohookKey.Escape);
 }
 
 const toElectron = (keys: string) =>

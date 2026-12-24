@@ -57,6 +57,9 @@ export function fromEE2(cfg: Loose): Settings {
   if (pc.hotkeyHold === "Ctrl" || pc.hotkeyHold === "Alt") out.peekMod = pc.hotkeyHold;
   if ("hotkey" in pc) out.peekKey = text(pc.hotkey) ?? null;
   if ("hotkeyLocked" in pc) out.lockKey = text(pc.hotkeyLocked) ?? null;
+  const commands = Array.isArray(cfg.commands) ? (cfg.commands as Loose[]) : [];
+  const home = commands.find((c) => c.text === "/hideout");
+  if (home) out.hideoutKey = text(home.hotkey) ?? null;
   if (["securable", "available", "online", "any"].includes(pc.listingType as string))
     out.listing = pc.listingType as ListingType;
   if (pc.coreCurrency === "chaos") out.coreCurrency = "chaos";

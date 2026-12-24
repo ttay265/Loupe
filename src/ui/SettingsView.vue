@@ -77,6 +77,9 @@ const gpuAtStart = settings.gpu;
     <div class="row"><span>{{ t("set.overlay") }}</span>
       <HotkeyField :label="t('set.overlay')" :model-value="settings.overlayKey" @update:model-value="$event && (settings.overlayKey = $event)" />
     </div>
+    <div class="row"><span>{{ t("set.hideout") }}<small>{{ t("set.hideout.hint") }}</small></span>
+      <HotkeyField v-model="settings.hideoutKey" :label="t('set.hideout')" clearable />
+    </div>
 
     <hr />
     <label v-for="[key, field] in switches" :key="key" class="row check">
