@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { formatAmount, formatMoney, humanMoney, toEx } from "../src/logic/money";
+import { formatAmount, formatMoney, humanMoney, smallUnit, toEx } from "../src/logic/money";
 import { loadRates, primaryInEx, rates, ratesFromNinja } from "../src/shims/Prices";
 import { settings } from "../src/state/settings";
 import { net } from "./setup";
@@ -44,6 +44,13 @@ it("nói bằng div khi đủ lớn", () => {
   expect(formatMoney(humanMoney(35, league))).toBe("35 ex");
   expect(formatMoney(humanMoney(35, league, "chaos"))).toBe("2.9 c");
   expect(formatMoney(humanMoney(290, league))).toBe("1 div");
+});
+
+it("đơn vị dưới 1 div theo cài đặt, thiếu tỷ giá chaos thì về ex", () => {
+  expect(smallUnit(league)).toEqual({ unit: "ex", ex: 1 });
+  expect(smallUnit(league, "chaos").unit).toBe("c");
+  expect(300 / smallUnit(league, "chaos").ex).toBeCloseTo(24.6);
+  expect(smallUnit(new Map([["exalted", 1]]), "chaos")).toEqual({ unit: "ex", ex: 1 });
 });
 
 it("hàng mã rẻ vẫn ra con số có nghĩa", () => {

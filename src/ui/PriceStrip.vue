@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listings, search, stale, verdict } from "../state/check";
 import { divInEx, rates } from "../shims/Prices";
-import { formatMoney, humanMoney } from "../logic/money";
+import { formatMoney, humanMoney, smallUnit } from "../logic/money";
 import { swarm } from "../logic/swarm";
 import { calm, settings } from "../state/settings";
 
@@ -73,15 +73,16 @@ const ticks = computed(() => {
   const d = domain.value;
   if (!d) return [];
   const div = divInEx.value ?? Infinity;
+  const small = smallUnit(rates.value, settings.coreCurrency).ex;
   const steps: number[] = [];
   for (let p = -2; p <= 6; p++) for (const m of [1, 2, 5]) steps.push(m * 10 ** p);
   const values = [
-    ...steps.filter((s) => s < div * 0.95),
+    ...steps.map((s) => s * small).filter((s) => s < div * 0.95),
     ...(Number.isFinite(div) ? steps.filter((s) => s >= 1).map((s) => s * div) : []),
   ].filter((v) => Math.log(v) > d.lo && Math.log(v) < d.hi);
   // Ưu tiên mốc tròn (1, 10, 100, 1 div), rồi chêm mốc khác nếu còn chỗ.
   const rank = (v: number) => {
-    const n = v >= div * 0.95 ? v / div : v;
+    const n = v >= div * 0.95 ? v / div : v / small;
     return Number.isInteger(Math.log10(Number(n.toPrecision(3)))) ? 0 : 1;
   };
   const room = 58 * u.value * settings.textScale;

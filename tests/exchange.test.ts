@@ -80,7 +80,7 @@ describe("chia mục", () => {
       }
     }
     expect(wrong).toEqual([]);
-    expect(found).toBe(674);
+    expect(found).toBe(676);
   });
 
   it("món data chưa có thì đoán theo tên", () => {
@@ -107,6 +107,8 @@ describe("giá Currency Exchange", () => {
     ["uncut gem", items.UncutSkillGem, "UncutGems"],
     ["flux", FLUX, "Expedition"],
     ["lineage gem", LINEAGE, "LineageSupportGems"],
+    ["essence EE2 chưa có", text("Stackable Currency", "Currency", "Bloodbound Essence", "Stack Size: 1/10"), "Essences"],
+    ["essence EE2 chưa có", text("Stackable Currency", "Currency", "Essence of the Sanguar", "Stack Size: 1/10"), "Essences"],
   ])("%s: là con số chính, không gọi web trade", async (_, raw, section) => {
     world.traded = 500;
     world.change = -46;

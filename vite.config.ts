@@ -6,6 +6,7 @@ import { FIT } from "./src/logic/fonts";
 const at = (p: string) => path.resolve(import.meta.dirname, p);
 
 export const alias = [
+  { find: /^@\/assets\/data$/, replacement: at("src/shims/data.ts") },
   { find: "@/web/Config", replacement: at("src/shims/Config.ts") },
   { find: "@/web/background/IPC", replacement: at("src/shims/IPC.ts") },
   { find: "@/web/background/Prices", replacement: at("src/shims/Prices.ts") },

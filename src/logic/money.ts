@@ -31,6 +31,12 @@ export function toEx(amount: number, currency: string, rates: Rates): number | u
   return rate === undefined || !(amount > 0) ? undefined : amount * rate;
 }
 
+/** Đơn vị dùng dưới 1 div, và nó bằng bao nhiêu ex. Chưa có tỷ giá chaos thì đành dùng ex. */
+export function smallUnit(rates: Rates, core: Settings["coreCurrency"] = "exalted") {
+  const chaos = rates.get("chaos");
+  return core === "chaos" && chaos ? ({ unit: "c", ex: chaos } as const) : ({ unit: "ex", ex: 1 } as const);
+}
+
 /** Từ 0.95 div trở lên thì nói bằng divine, dưới đó dùng ex hoặc chaos. */
 export function humanMoney(
   ex: number,
@@ -39,9 +45,8 @@ export function humanMoney(
 ): Money {
   const div = rates.get("divine");
   if (div && ex >= div * 0.95) return { amount: Math.max(1, ex / div), unit: "div" };
-  const chaos = rates.get("chaos");
-  if (core === "chaos" && chaos) return { amount: ex / chaos, unit: "c" };
-  return { amount: ex, unit: "ex" };
+  const small = smallUnit(rates, core);
+  return { amount: ex / small.ex, unit: small.unit };
 }
 
 export function formatAmount(n: number): string {

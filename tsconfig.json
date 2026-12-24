@@ -13,6 +13,7 @@
     "lib": ["esnext", "dom", "dom.iterable"],
     "types": ["vite/client", "node"],
     "paths": {
+      "@/assets/data": ["./src/shims/data.ts"],
       "@/web/Config": ["./src/shims/Config.ts"],
       "@/web/background/IPC": ["./src/shims/IPC.ts"],
       "@/web/background/Prices": ["./src/shims/Prices.ts"],

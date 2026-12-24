@@ -2,8 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { bridge } from "../shims/bridge";
 import { check, listings, selectTab } from "../state/check";
-import { divInEx, loadRates, ratesState } from "../shims/Prices";
-import { formatAmount } from "../logic/money";
+import { divInEx, loadRates, rates, ratesState } from "../shims/Prices";
+import { formatMoney, smallUnit } from "../logic/money";
 import { settings, viewport } from "../state/settings";
 import { t } from "../i18n";
 import Filters from "./Filters.vue";
@@ -18,6 +18,15 @@ import Verdict from "./Verdict.vue";
 import { arrows } from "./arrows";
 import { toneOf } from "./tone";
 import Tune from "./Tune.vue";
+
+/** 1 div đổi được bao nhiêu ex hoặc chaos, theo cài đặt. */
+const rate = computed(() => {
+  if (!divInEx.value) return "";
+  const { unit, ex } = smallUnit(rates.value, settings.coreCurrency);
+  return formatMoney({ amount: divInEx.value / ex, unit });
+});
+const other = computed(() => (settings.coreCurrency === "chaos" ? "exalted" : "chaos"));
+const swapHint = computed(() => t("rate.swap", { unit: other.value === "chaos" ? "Chaos" : "Exalted" }));
 
 const view = defineModel<"item" | "home" | "settings">("view", { required: true });
 const props = defineProps<{
@@ -77,7 +86,8 @@ const inner = computed(() => props.width - 2);
       <nav>
         <button v-if="view !== 'home'" type="button" :title="t('nav.back')" :aria-label="t('nav.back')" @click="back"><Icon name="back" :size="18" /></button>
         <span class="league">{{ settings.leagueId ?? "Loupe" }}</span>
-        <span v-if="divInEx" class="rate">{{ t("rate", { n: formatAmount(divInEx) }) }}</span>
+        <button v-if="rate" type="button" class="link rate" :title="swapHint" :aria-label="`${t('rate', { price: rate })}. ${swapHint}`"
+          @click="settings.coreCurrency = other">{{ t("rate", { price: rate }) }}</button>
         <button v-else-if="ratesState === 'failed'" type="button" class="link rate" @click="loadRates(true)">{{ t("rate.failed") }}</button>
         <button type="button" class="end" :title="t('nav.settings')" :aria-label="t('nav.settings')"
           @click="view = view === 'settings' ? (check ? 'item' : 'home') : 'settings'"><Icon name="gear" :size="18" /></button>

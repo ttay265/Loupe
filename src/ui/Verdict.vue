@@ -4,7 +4,7 @@ import { bridge } from "../shims/bridge";
 import { listings, market, ninja, pricing, search, stale, verdict } from "../state/check";
 import { rates } from "../shims/Prices";
 import { isThin } from "../logic/exchange";
-import { formatAmount, formatMoney, humanMoney } from "../logic/money";
+import { formatAmount, formatMoney, humanMoney, smallUnit } from "../logic/money";
 import { calm, settings } from "../state/settings";
 import { t } from "../i18n";
 import Orb from "./Orb.vue";
@@ -20,10 +20,12 @@ const main = computed(() => market.value?.ex ?? verdict.value?.fair);
 const price = computed(() =>
   main.value === undefined ? null : humanMoney(main.value, rates.value, settings.coreCurrency),
 );
-/** Giá theo ex kèm theo khi con số chính nói bằng divine. */
-const also = computed(() =>
-  price.value?.unit === "div" ? `${formatAmount(main.value!)} ex` : "",
-);
+/** Giá theo ex hoặc chaos kèm theo khi con số chính nói bằng divine. */
+const also = computed(() => {
+  if (price.value?.unit !== "div") return "";
+  const small = smallUnit(rates.value, settings.coreCurrency);
+  return formatMoney({ amount: main.value! / small.ex, unit: small.unit });
+});
 const advice = computed(() => {
   const v = verdict.value;
   if (!v) return "";

@@ -7,6 +7,7 @@ Mỗi bản ghi theo góc nhìn người chơi. Số phiên bản: sửa lỗi t
 ## 0.6.0 (2026-12-24)
 
 - Check được giá các món bán trên Currency Exchange: currency, essence, rune, omen, uncut gem, lineage gem... Giá lấy từ poe.ninja, kèm lượng đã đổi và mức tăng giảm.
+- Bấm vào tỷ giá ở đầu panel để đổi giữa `1 div = ... ex` và `1 div = ... c`. Giá dưới 1 div cũng tính theo loại đang chọn.
 
 ## 0.5.0 (2026-12-24)
 
