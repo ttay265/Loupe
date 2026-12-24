@@ -21,16 +21,30 @@ const palette = (theme: string) =>
     [...css.split(`[data-theme="${theme}"] {`)[1].split("}")[0].matchAll(/--([\w-]+): (#\w{6})/g)].map((m) => [m[1], m[2]]),
   );
 
+const mix = (a: string, b: string, part: number) =>
+  `#${[1, 3, 5].map((i) => {
+    const [x, y] = [a, b].map((hex) => parseInt(hex.slice(i, i + 2), 16));
+    return Math.round(x * part + y * (1 - part)).toString(16).padStart(2, "0");
+  }).join("")}`;
+const band = Number(/--band: (\d+)%/.exec(css)![1]) / 100;
+
 describe.each(THEMES)("theme %s", (theme) => {
   const c = palette(theme);
   const AA = theme === "contrast" ? 7 : 4.5;
   const pairs: Array<[string, string[], number]> = [
     ["chữ", ["text", "soft", "faint"], AA],
-    ["màu nghĩa", ["mint", "brass", "rust", "warn", "fractured", "desecrated", "normal", "magic", "rare", "unique"], AA],
+    ["màu nghĩa", ["mint", "brass", "rust", "warn", "fractured", "desecrated", "enchant", "crafted", "forgemark", "mutated", "prefix", "suffix", "normal", "magic", "rare", "unique"], AA],
   ];
   it.each(pairs)("%s đủ tương phản trên mọi nền", (_, names, min) => {
     const grounds = names.includes("text") ? ["panel", "sunk", "raised"] : ["panel", "sunk"];
     const low = names.flatMap((n) => grounds.map((g) => [`${n}/${g}`, contrast(c[n], c[g])] as const)).filter(([, r]) => r < min);
+    expect(low).toEqual([]);
+  });
+  it("chữ và tier vẫn đọc được trên dải màu của mod đặc biệt", () => {
+    const low = ["fractured", "desecrated", "crafted", "forgemark", "mutated"].flatMap((kind) => {
+      const ground = mix(c[kind], c.panel, band);
+      return [kind, "prefix", "suffix", "text"].map((n) => [`${n}/${kind}`, contrast(c[n], ground)] as const);
+    }).filter(([, r]) => r < AA);
     expect(low).toEqual([]);
   });
   it("nút đang chọn, nút chính và viền ô bấm nhìn ra được", () => {

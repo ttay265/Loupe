@@ -2,6 +2,11 @@
    mint = bộ lọc của bạn, brass = tiền, line = nét trang trí, edge = viền của thứ bấm được.
    tests/a11y.test.ts giữ cho mọi theme đạt tương phản WCAG AA. */
 
+/* độ đậm của dải màu hai bên lề một mod đặc biệt (fractured, desecrated...) trong thẻ món */
+:root {
+  --band: 14%;
+}
+
 /* đồng xanh gỉ, bản gốc */
 :root,
 [data-theme="verdigris"] {
@@ -22,6 +27,12 @@
   --warn: #e9b08f;
   --fractured: #d7c48f;
   --desecrated: #9fca7d;
+  --enchant: #79e0ec;
+  --crafted: #c198f0;
+  --forgemark: #ecaf79;
+  --mutated: #ee8bc0;
+  --prefix: #79baec;
+  --suffix: #ed82ed;
   --normal: #dfe3da;
   --magic: #a6b1ff;
   --rare: #f1e07e;
@@ -51,6 +62,12 @@
   --warn: #dba98a;
   --fractured: #cdbb8d;
   --desecrated: #a9b987;
+  --enchant: #92ccd3;
+  --crafted: #b69ad6;
+  --forgemark: #d3b092;
+  --mutated: #d496b7;
+  --prefix: #92b7d3;
+  --suffix: #d392d3;
   --normal: #d3cbbe;
   --magic: #aeb0da;
   --rare: #dccd86;
@@ -80,6 +97,12 @@
   --warn: #d6ae98;
   --fractured: #c9bd98;
   --desecrated: #a5b893;
+  --enchant: #97c9ce;
+  --crafted: #b8a1d3;
+  --forgemark: #ceb197;
+  --mutated: #d09ab7;
+  --prefix: #97b6ce;
+  --suffix: #d09ad0;
   --normal: #d0d2d0;
   --magic: #aab0d6;
   --rare: #d6cb92;
@@ -109,6 +132,12 @@
   --warn: #dcae97;
   --fractured: #ccbf98;
   --desecrated: #9fbd96;
+  --enchant: #88d4dd;
+  --crafted: #c0a0e3;
+  --forgemark: #ddb088;
+  --mutated: #e198bf;
+  --prefix: #88b8dd;
+  --suffix: #df90df;
   --normal: #ced5dd;
   --magic: #b0b5ec;
   --rare: #dacf8f;
@@ -138,6 +167,12 @@
   --warn: #dcab97;
   --fractured: #d0be93;
   --desecrated: #a7ba90;
+  --enchant: #8cd1d9;
+  --crafted: #ba9cde;
+  --forgemark: #d9b08c;
+  --mutated: #db94ba;
+  --prefix: #8cb8d9;
+  --suffix: #da90da;
   --normal: #d5ccd4;
   --magic: #b3b1ea;
   --rare: #dccf8c;
@@ -167,6 +202,12 @@
   --warn: #cf9d72;
   --fractured: #c1a973;
   --desecrated: #a0a66b;
+  --enchant: #79bcc3;
+  --crafted: #ab8ecc;
+  --forgemark: #c39c79;
+  --mutated: #c884a8;
+  --prefix: #79a3c3;
+  --suffix: #c680c6;
   --normal: #c3b496;
   --magic: #b0a5b5;
   --rare: #cfb968;
@@ -196,6 +237,12 @@
   --warn: #ffc4a3;
   --fractured: #f0dca6;
   --desecrated: #b9ea93;
+  --enchant: #99f5ff;
+  --crafted: #cea3ff;
+  --forgemark: #ffc999;
+  --mutated: #ff99cf;
+  --prefix: #99d3ff;
+  --suffix: #ff99ff;
   --normal: #ffffff;
   --magic: #bcc4ff;
   --rare: #fff08a;

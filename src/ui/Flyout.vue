@@ -1,175 +1,220 @@
 <script setup lang="ts">
-// Món của người bán, đặt cạnh món của bạn từng dòng một.
-import { computed } from "vue";
+// Món của người bán, bày như thẻ món trên trang trade, kèm roll của bạn ở bên phải.
+import { computed, onMounted, ref, watch } from "vue";
 import { check, type Listing } from "../state/check";
-import { numbersOf, shapeOf } from "../logic/rows";
+import { buildBlocks, needsOf, rollsOf, statsOf, tagsOf, type ModLine } from "../logic/card";
+import { MARK_NAMES } from "../logic/notes";
+import { settings, viewport } from "../state/settings";
 import { t } from "../i18n";
 
-const props = defineProps<{ listing: Listing }>();
-
-const PROPS: Record<string, string> = {
-  "item.total_dps": "DPS",
-  "item.physical_dps": "Physical DPS",
-  "item.elemental_dps": "Elemental DPS",
-  "item.aps": "Attacks per Second",
-  "item.crit": "Critical Hit Chance",
-  "item.reload_time": "Reload Time",
-  "item.armour": "Armour",
-  "item.evasion_rating": "Evasion",
-  "item.energy_shield": "Energy Shield",
-  "item.runic_ward": "Runic Ward",
-  "item.block": "Block",
-  "item.spirit": "Spirit",
-};
-
-/** Roll của bạn theo từng dạng mod. Hai dòng cùng dạng thì giữ riêng, lớn trước. */
-const mine = computed(() => {
-  const out = new Map<string, number[]>();
-  for (const s of check.value!.item.statsByType) {
-    const rolls = s.sources.flatMap((x) => (x.contributes ? [Math.abs(x.contributes.value)] : []));
-    if (!rolls.length) continue;
-    for (const key of new Set(s.stat.matchers.map((m) => shapeOf(m.advanced ?? m.string))))
-      out.set(key, [...(out.get(key) ?? []), ...rolls].sort((a, b) => b - a));
-  }
-  return out;
-});
+const props = defineProps<{ listing: Listing; unit: number }>();
 
 const item = computed(() => props.listing.item!);
-const stats = computed(() =>
-  (item.value.nameBlock ?? [])
-    .filter((l) => PROPS[l.text] && l.value !== undefined && l.value !== "")
-    .map((l) => ({ name: PROPS[l.text], value: l.value })),
-);
+const mine = computed(() => rollsOf(check.value!.item));
+const blocks = computed(() => buildBlocks(item.value, props.listing.notes, mine.value));
+const stats = computed(() => statsOf(item.value));
+const needs = computed(() => needsOf(item.value));
+const tags = computed(() => tagsOf(item.value));
+/** Khối đầu tiên có số của bạn thì mang nhãn cột. */
+const labelled = computed(() => blocks.value.find((b) => b.lines.some((l) => l.own !== undefined))?.id);
 
-const average = (text: string) => {
-  const nums = numbersOf(text).map(Math.abs);
-  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : undefined;
-};
-const groups = computed(() => {
-  const i = item.value;
-  const all = [
-    { id: "implicit", lines: [...(i.enchantMods ?? []), ...(i.runeMods ?? []), ...(i.implicitMods ?? [])] },
-    { id: "explicit", lines: [...(i.fracturedMods ?? []), ...(i.explicitMods ?? []), ...(i.mutatedMods ?? []), ...(i.desecratedMods ?? [])] },
-  ].map((g) => ({
-    ...g,
-    lines: g.lines.map((l) => ({
-      text: l.text, tier: l.tier, theirs: average(l.text),
-      own: undefined as number | undefined, better: false,
-    })),
-  }));
-  const byShape = Map.groupBy(all.flatMap((g) => g.lines), (l) => shapeOf(l.text));
-  for (const [shape, lines] of byShape) {
-    lines.sort((a, b) => (b.theirs ?? 0) - (a.theirs ?? 0)).forEach((l, n) => {
-      if (l.theirs === undefined) return;
-      l.own = mine.value.get(shape)?.[n];
-      l.better = l.own !== undefined && l.theirs > l.own;
-    });
-  }
-  return all.filter((g) => g.lines.length);
-});
-const anyOwn = computed(() => groups.value.some((g) => g.lines.some((l) => l.own !== undefined)));
 const fmt = (n: number) => String(Number(n.toFixed(1)));
 /** Mũi tên đi kèm màu, để không phân biệt được màu vẫn biết bên nào cao hơn. */
-const mark = (l: { own?: number; theirs?: number; better: boolean }) =>
-  l.better ? { sign: "▼", key: "fly.lower" as const }
-  : l.own! > l.theirs! ? { sign: "▲", key: "fly.higher" as const }
-  : { sign: "=", key: "fly.same" as const };
+const mark = (l: ModLine) =>
+  l.theirs! > l.own! ? { sign: "▼", key: "fly.lower" as const, tone: "less" }
+  : l.own! > l.theirs! ? { sign: "▲", key: "fly.higher" as const, tone: "more" }
+  : { sign: "=", key: "fly.same" as const, tone: "more" };
+
+// Thẻ không nhận chuột nên không cuộn được: tràn màn hình thì thu nhỏ cả thẻ cho vừa.
+const card = ref<HTMLElement>();
+function fit() {
+  const el = card.value;
+  if (!el) return;
+  el.style.zoom = "1";
+  const gap = props.unit * 0.5;
+  const { left, right, width, height } = el.getBoundingClientRect();
+  const over = Math.max(0, gap - left, right - (viewport.value.w - gap));
+  const zoom = Math.min(1, (width - over) / width, (viewport.value.h - gap * 2) / height);
+  el.style.zoom = String(Math.max(0.5, zoom));
+}
+onMounted(fit);
+watch([() => props.listing, () => props.unit, () => settings.textScale, viewport], fit, { flush: "post" });
 </script>
 <template>
-  <aside id="flyout" class="fly cased" lang="en">
-    <h2 :class="String(item.rarity).toLowerCase()">{{ item.title.join(", ") }}</h2>
-    <p v-if="stats.length" class="stats"><span v-for="s in stats" :key="s.name">{{ s.name }} <b>{{ s.value }}</b></span></p>
-    <table>
-      <thead v-if="anyOwn"><tr><td colspan="2" /><th>{{ t("fly.yours") }}</th></tr></thead>
-      <tbody v-for="g in groups" :key="g.id" :class="g.id">
-        <tr v-for="(l, n) in g.lines" :key="n" :class="{ shared: l.own !== undefined, better: l.better }">
-          <td class="tier">{{ l.tier }}</td>
-          <td>{{ l.text }}</td>
-          <td class="own"><template v-if="l.own !== undefined">{{ fmt(l.own) }}<i :title="t(mark(l).key)">{{ mark(l).sign }}</i><span class="sr">{{ t(mark(l).key) }}</span></template></td>
-        </tr>
-      </tbody>
-    </table>
-    <p v-if="item.itemTags?.length" class="tags">{{ item.itemTags.map((x) => x.text).join(", ") }}</p>
+  <aside id="flyout" ref="card" class="fly cased" :class="[String(item.rarity).toLowerCase(), { compared: labelled }]" lang="en">
+    <h2><span v-for="x in item.title" :key="x">{{ x }}</span></h2>
+    <div v-if="stats.length || needs.length" class="block facts">
+      <p v-if="stats.length" class="stats"><span v-for="s in stats" :key="s.name">{{ s.name }} <b>{{ s.value }}</b></span></p>
+      <p v-if="needs.length" class="needs">{{ needs.join(", ") }}</p>
+    </div>
+    <div v-for="b in blocks" :key="b.id" class="block" :class="b.id">
+      <p v-if="b.id === labelled" class="yours" :lang="settings.uiLang">{{ t("fly.yours") }}</p>
+      <div v-for="(l, n) in b.lines" :key="n" class="mod" :class="[l.marks[0], { shared: l.own !== undefined }]">
+        <span class="tier" :class="l.side">{{ l.tier }}</span>
+        <span class="text">{{ l.text }}<template v-for="m in l.marks" :key="m">{{ " " }}<em>{{ MARK_NAMES[m] }}</em></template></span>
+        <span class="own" :class="l.own === undefined ? undefined : mark(l).tone"><template v-if="l.own !== undefined">{{ fmt(l.own) }}<i aria-hidden="true">{{ mark(l).sign }}</i><span class="sr" :lang="settings.uiLang">{{ t(mark(l).key) }}</span></template></span>
+      </div>
+    </div>
+    <p v-if="tags.length" class="block tags"><span v-for="x in tags" :key="x" :class="{ good: x === 'Mirrored' || x === 'Sanctified' }">{{ x }}</span></p>
   </aside>
 </template>
 <style scoped>
 .fly {
-  width: calc(12.5rem + 12.5 * var(--fs));
-  padding: 1rem 1.25rem;
+  /* hai cột bên rộng bằng nhau để chữ mod vẫn nằm giữa thẻ */
+  --col: calc(2.25 * var(--fs));
+  --rank: var(--normal);
+  width: calc(13.5rem + 14 * var(--fs));
+  padding: 0.875rem 0.75rem;
+  text-align: center;
+}
+.fly.compared {
+  --col: calc(3.375 * var(--fs));
+}
+.fly.magic {
+  --rank: var(--magic);
+}
+.fly.rare {
+  --rank: var(--rare);
+}
+.fly.unique {
+  --rank: var(--unique);
 }
 h2 {
-  margin: 0 0 0.25rem;
-  font: 600 calc(1.375 * var(--fs)) / 1.15 var(--f-game);
-  color: var(--normal);
+  margin: 0 0 0.375rem;
+  font: 600 calc(1.375 * var(--fs)) / 1.1 var(--f-game);
+  color: var(--rank);
 }
-h2.rare {
-  color: var(--rare);
+h2 span {
+  display: block;
 }
-h2.magic {
-  color: var(--magic);
+p {
+  margin: 0;
 }
-h2.unique {
-  color: var(--unique);
+.block {
+  padding: 0.3125rem 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rank) 55%, var(--line)), transparent) top / 100% 1px no-repeat;
+}
+.block:last-child {
+  padding-bottom: 0;
 }
 .stats {
-  margin: 0 0 0.375rem;
   display: flex;
   flex-wrap: wrap;
-  column-gap: 0.75rem;
+  justify-content: center;
+  column-gap: 0.875rem;
   color: var(--soft);
 }
 .stats b {
   color: var(--text);
   font-weight: 600;
 }
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-td,
-th {
-  padding: 0.125rem 0;
-  vertical-align: baseline;
-}
-th {
-  font-weight: 500;
+.needs {
   font-size: var(--small);
-  text-align: right;
-  white-space: nowrap;
   color: var(--faint);
 }
-tr {
-  color: var(--soft);
+.yours {
+  padding-right: 0.25rem;
+  font-size: var(--small);
+  line-height: 1.15;
+  text-align: right;
+  color: var(--faint);
 }
-.shared {
-  color: var(--text);
+.mod {
+  --tint: var(--magic);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--col) minmax(0, 1fr) var(--col);
+  align-items: baseline;
+  padding: 0.0625rem 0;
+  line-height: 1.32;
 }
-.implicit + .explicit tr:first-child td {
-  border-top: 1px solid var(--line);
+.enchant .mod {
+  --tint: var(--enchant);
+}
+.skill .mod {
+  --tint: var(--text);
+  display: block;
+}
+.mod.fractured {
+  --tint: var(--fractured);
+}
+.mod.desecrated {
+  --tint: var(--desecrated);
+}
+.mod.forgemark {
+  --tint: var(--forgemark);
+}
+.mod.mutated,
+.mod.breach {
+  --tint: var(--mutated);
+}
+.mod.crafted {
+  --tint: var(--crafted);
+}
+/* dải màu hai bên chữ, dừng trước cột "của bạn" để không lẫn với mũi tên */
+.mod:is(.fractured, .desecrated, .forgemark, .mutated, .breach, .crafted)::before {
+  --side: color-mix(in srgb, var(--tint) var(--band), transparent);
+  content: "";
+  position: absolute;
+  inset: 0.5px 0;
+  background: linear-gradient(90deg, var(--side), transparent 38%, transparent 62%, var(--side) 90%, transparent);
+}
+.compared .mod::before {
+  right: var(--col);
+}
+.mod > * {
+  position: relative;
+}
+.text {
+  color: var(--tint);
+  text-wrap: balance;
+}
+.shared .text {
+  font-weight: 700;
+}
+em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.8em;
+  white-space: nowrap;
+  padding: 0 0.3em;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent);
 }
 .tier {
-  width: 1.75rem;
-  white-space: nowrap;
-  color: var(--faint);
-  padding-right: 0.5rem;
+  padding-left: 0.25rem;
+  font-size: var(--small);
+  text-align: left;
+  color: var(--text);
+}
+.tier.prefix {
+  color: var(--prefix);
+}
+.tier.suffix {
+  color: var(--suffix);
 }
 .own {
+  padding-right: 0.25rem;
   text-align: right;
-  padding-left: 0.75rem;
+  white-space: nowrap;
   color: var(--mint);
+}
+.own.less {
+  color: var(--rust);
 }
 .own i {
   display: inline-block;
-  width: 1.1em;
+  width: 1.2em;
   font-style: normal;
   font-size: 0.75em;
-  text-align: right;
-}
-.better .own {
-  color: var(--rust);
 }
 .tags {
-  margin: 0.375rem 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
   color: var(--rust);
+}
+.tags .good {
+  color: var(--magic);
 }
 </style>

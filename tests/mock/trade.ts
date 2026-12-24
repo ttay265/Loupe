@@ -14,6 +14,8 @@ export interface MockWorld {
   /** Currency Exchange: số cái đã đổi, mức thay đổi 7 ngày; `false` là poe.ninja lỗi. */
   traded?: number | false;
   change?: number;
+  /** Dạng dữ liệu mod trong /fetch, xem `explicitFields`. */
+  mods?: "flags" | "split" | "text";
 }
 
 export const LEAGUE = "Conquerors of Wraeclast";
@@ -162,6 +164,46 @@ function exchangeOverview(type: string, world: MockWorld) {
 
 const SELLERS = ["brana", "TideCaller", "mossy_oak", "Kestrelin", "vexhart", "Quillon", "sundew", "Orrery"];
 
+interface Explicit {
+  text: string;
+  name: string;
+  tier: string;
+  flags: Record<string, true>;
+}
+
+const listOf = (m: Explicit) =>
+  Object.keys(m.flags).find((f) => ["fractured", "desecrated", "mutated", "crafted"].includes(f)) ?? "explicit";
+
+/**
+ * Mod trong response. `flags`: dạng tài liệu API mô tả, cờ nằm trong từng mod.
+ * `split`: object nhưng mod đặc biệt nằm ở mảng riêng. `text`: dạng cũ, chỉ có chữ.
+ */
+function explicitFields(explicit: Explicit[], shape: NonNullable<MockWorld["mods"]>) {
+  const rich = (m: Explicit) => ({
+    description: m.text,
+    hash: "",
+    ...(shape === "flags" && Object.keys(m.flags).length ? { flags: m.flags } : {}),
+    mods: [{ name: m.name, tier: m.tier, level: 1, magnitudes: [] }],
+  });
+  if (shape === "flags") return { explicitMods: explicit.map(rich) };
+  const lists: Record<string, Explicit[]> = { explicit: [] };
+  for (const m of explicit) {
+    (lists[listOf(m)] ??= []).push(m);
+  }
+  const entries = Object.entries(lists);
+  return Object.fromEntries(entries.map(([k, list]) => [`${k}Mods`, shape === "split" ? list.map(rich) : list.map((m) => m.text)]));
+}
+/** Tier của dạng cũ nằm riêng trong `extended`. */
+function tierTables(explicit: Explicit[]) {
+  const mods: Record<string, Array<{ tier: string }>> = {};
+  const hashes: Record<string, Array<[string, number[]]>> = {};
+  for (const m of explicit) {
+    const own = listOf(m);
+    (hashes[own] ??= []).push(["", [(mods[own] ??= []).push({ tier: m.tier }) - 1]]);
+  }
+  return { mods, hashes };
+}
+
 function listing(id: string, world: MockWorld) {
   const [picks, index] = id.slice(1).split("-").map(Number);
   const r = rng(hash(world.item) + index * 7919 + picks * 31);
@@ -180,27 +222,39 @@ function listing(id: string, world: MockWorld) {
   const lines = world.item.split("\n");
   const rarity = lines[1].replace("Rarity: ", "");
   const named = rarity === "Rare" || rarity === "Unique";
-  const mods: Record<string, string[]> = { implicit: [], explicit: [], rune: [], enchant: [], fractured: [], desecrated: [] };
-  const meta: Array<{ tier: string }> = [];
+  const mods: Record<string, string[]> = { implicit: [], rune: [], enchant: [] };
+  const explicit: Explicit[] = [];
   let kind = "";
+  let mod: Omit<Explicit, "text"> = { name: "", tier: "", flags: {} };
   for (const line of lines) {
-    const head = /^\{ (.*?)(?: "[^"]*")?(?: \(Tier: (\d+)\))?(?: — .*)? \}$/.exec(line);
+    const head = /^\{ (.*?)(?: "([^"]*)")?(?: \(Tier: (\d+)\))?(?: — .*)? \}$/.exec(line);
     if (head) {
       kind = /Implicit/.test(head[1]) ? "implicit" : "explicit";
-      if (kind === "explicit") meta.push({ tier: `${/Prefix/.test(head[1]) ? "P" : "S"}${head[2] ?? 1}` });
+      const flag = /Fractured|Desecrated|Crafted/.exec(head[1])?.[0].toLowerCase();
+      const affix = /Prefix/.test(head[1]) ? "P" : /Suffix/.test(head[1]) ? "S" : "";
+      mod = { name: head[2] ?? "", tier: affix && `${affix}${head[3] ?? 1}`, flags: flag ? { [flag]: true } : {} };
       continue;
     }
     if (line.startsWith("----")) kind = "";
-    const tag = / \((rune|enchant|fractured|desecrated)\)$/.exec(line)?.[1];
-    if (!kind && !tag) continue;
-    const rolled = line
+    const tag = / \((rune|enchant|fractured|desecrated|crafted)\)$/.exec(line)?.[1];
+    if (!line || (!kind && !tag)) continue;
+    const text = line
       .replace(/ \(\w+\)$/, "")
       .replace(/([\d.]+)\(([\d.]+)-([\d.]+)\)/g, (_, v, a, b) => {
         const dp = String(v).includes(".") ? 2 : 0;
         return String(Number((Number(a) + r() * (Number(b) - Number(a))).toFixed(dp)));
       });
-    mods[tag ?? kind].push(rolled);
+    const list = mods[tag ?? kind];
+    if (list) list.push(text);
+    else explicit.push({ ...mod, text, flags: tag ? { ...mod.flags, [tag]: true } : mod.flags });
   }
+  // Rải đều các loại mod đặc biệt cho dễ nhìn; món đầu và cứ món thứ bảy là món thường.
+  const extra = rarity === "Rare" ? [[], ["fractured"], ["forgemark"], ["crafted", "desecrated"], ["breach"], ["forgemarked", "mutated"], ["fractured", "desecrated", "forgemark"]][index % 7] : [];
+  extra.forEach((flag, n) => {
+    const at = explicit[(index + n * 2) % explicit.length];
+    if (at && !Object.keys(at.flags).length) at.flags = { [flag]: true };
+  });
+  const hidden = rarity === "Rare" && index % 7 === 3 ? ["Suffix"] : [];
   const prop = (name: string) => lines.find((l) => l.startsWith(`${name}: `))?.replace(/[^\d.]/g, "");
   const vary = (v: string | undefined) => (v ? Math.round(Number(v) * (0.9 + r() * 0.25)) : undefined);
   const hours = Math.round(r() ** 3 * 200);
@@ -227,20 +281,25 @@ function listing(id: string, world: MockWorld) {
       identified: true,
       sockets: [],
       properties: [
+        ["[Quality]", "Quality", 6], ["Spirit", "Spirit", 25], ["[Physical] Damage", "Physical Damage", 9],
+        ["[Critical|Critical Hit] Chance", "Critical Hit Chance", 12], ["Attacks per Second", "Attacks per Second", 13],
         ["[Armour]", "Armour", 16], ["[Evasion|Evasion Rating]", "Evasion Rating", 17], ["[EnergyShield|Energy Shield]", "Energy Shield", 18],
-      ].flatMap(([name, key, type]) => (prop(String(key)) ? [{ name, values: [[prop(String(key)), 1]], displayMode: 0, type }] : [])),
+      ].flatMap(([name, key, type]) => (prop(String(key)) ? [{ name, values: [[key === "Quality" ? `+${prop(key)}%` : prop(String(key)), 1]], displayMode: 0, type }] : [])),
+      requirements: [{ name: "Level", values: [["72", 0]], displayMode: 0 }, { name: "[Intelligence|Int]", values: [["98", 0]], displayMode: 1 }],
+      grantedSkills: lines.filter((l) => l.startsWith("Grants Skill: ")).map((l) => ({ name: "Grants Skill", values: [[l.slice(14), 25]], displayMode: 0 })),
+      corrupted: lines.includes("Corrupted") || undefined,
       implicitMods: mods.implicit,
-      explicitMods: mods.explicit,
+      ...explicitFields(explicit, world.mods ?? "flags"),
+      veiledMods: hidden,
+      bondedMods: mods.rune.length && index % 2 ? ["[ShamanOnlyMods|Bonded]: 12% increased [Spirit]"] : undefined,
       runeMods: mods.rune,
       enchantMods: mods.enchant,
-      fracturedMods: mods.fractured,
-      desecratedMods: mods.desecrated,
       extended: {
         ar: vary(prop("Armour")),
         ev: vary(prop("Evasion Rating")),
         es: vary(prop("Energy Shield")),
-        mods: { explicit: meta },
-        hashes: { explicit: mods.explicit.map((_, i) => ["", [Math.min(i, meta.length - 1)]]) },
+        ...(prop("Physical Damage") ? { pdps: 312.4, edps: 88.1, dps: 400.5 } : {}),
+        ...tierTables(explicit),
       },
     },
   };

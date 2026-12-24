@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimate } from "../src/logic/estimate";
+import { estimate, headline } from "../src/logic/estimate";
 
 const q = (...ex: number[]) => ex.map((v, i) => ({ id: String(i), ex: v }));
 
@@ -67,5 +67,13 @@ describe("estimate", () => {
 
   it("giá tham khảo không khớp nhóm nào thì bỏ qua nó", () => {
     expect(estimate(key, 5000)!.fair).toBeCloseTo(10.7);
+  });
+
+  it("con số to: giá nên treo, hoặc đầu dưới của vùng giá chứ không phải món mồi", () => {
+    const e = estimate(q(5, 100, 105, 110, 110, 120, 125, 130, 140))!;
+    expect(headline(e, "fair")).toBe(e.fair);
+    expect(headline(e, "low")).toBe(e.low);
+    expect(e.low).toBeGreaterThanOrEqual(100);
+    expect(e.low).toBeLessThan(e.fair);
   });
 });

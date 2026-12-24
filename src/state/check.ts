@@ -11,7 +11,8 @@ import {
   type PricingResult,
 } from "@/web/price-check/trade/pathofexile-trade";
 import type { StatFilter } from "@/web/price-check/filters/interfaces";
-import { estimate, type Estimate } from "../logic/estimate";
+import type { ModNotes } from "../logic/notes";
+import { estimate, headline, type Estimate } from "../logic/estimate";
 import { toProblem, type Problem } from "../logic/errors";
 import { exchangeSection } from "../logic/exchange";
 import { uniqueKind } from "../logic/kinds";
@@ -21,6 +22,7 @@ import { buildTabs, retune, rowKey, type Tab, type TabId } from "../logic/tabs";
 import { remember } from "./history";
 import { loadLeagues } from "./leagues";
 import { settings } from "./settings";
+import { modNotes } from "../shims/IPC";
 import {
   loadRates,
   ninjaExchange,
@@ -45,6 +47,7 @@ export interface Listing {
   count: number;
   stock?: number;
   item?: PricingResult["displayItem"];
+  notes?: ModNotes;
 }
 
 export interface Check {
@@ -122,13 +125,16 @@ export const dirty = computed(() => {
   return Boolean(c && lastKeys[c.active] !== undefined && lastKeys[c.active] !== queryKey.value);
 });
 
-export const verdict = computed<Estimate | null>(() =>
+const rate = (found: Listing[], bulk: boolean) =>
   estimate(
-    listings.value
-      .filter((l) => l.ex !== undefined && !l.mine)
-      .map((l) => ({ id: l.id, ex: l.ex! })),
-    isBulk.value ? ninja.value?.ex : undefined,
-  ),
+    found.filter((l) => l.ex !== undefined && !l.mine).map((l) => ({ id: l.id, ex: l.ex! })),
+    bulk ? ninja.value?.ex : undefined,
+  );
+export const verdict = computed<Estimate | null>(() => rate(listings.value, isBulk.value));
+
+/** Giá ước tính từ web trade, một con số, theo kiểu người dùng chọn trong cài đặt. */
+export const asking = computed(() =>
+  verdict.value ? headline(verdict.value, settings.mainPrice) : undefined,
 );
 
 /** Món bán trên Currency Exchange thì giá ở đó là con số chính, không phải giá treo trên web trade. */
@@ -511,6 +517,7 @@ export function group(found: PricingResult[]): Listing[] {
       quality: r.quality,
       count: 1,
       item: r.displayItem,
+      notes: modNotes(r.id),
     });
   }
   return out;
@@ -527,9 +534,24 @@ function countdown(seconds: number, id: number) {
 }
 
 function save(c: Check) {
-  const { raw, name, base, item } = c;
-  remember({ raw, name, base, rarity: item.rarity ?? "" }, c.active, market.value?.ex ?? verdict.value?.fair);
+  keep(c, c.active, market.value?.ex ?? asking.value);
 }
+function keep({ raw, name, base, item }: Check, id: TabId, ex: number | undefined) {
+  remember({ raw, name, base, rarity: item.rarity ?? "" }, id, ex);
+}
+
+// Đổi kiểu con số to thì giá trong lịch sử của món đang mở cũng đổi theo, ở mọi tab đã tìm.
+watch(
+  () => settings.mainPrice,
+  () => {
+    const c = check.value;
+    if (!c || market.value) return;
+    for (const [id, found] of results) {
+      const v = rate(found.listings, Boolean(lastKeys[id]?.startsWith("bulk:")));
+      keep(c, id, v ? headline(v, settings.mainPrice) : undefined);
+    }
+  },
+);
 
 // Tỷ giá về sau kết quả tìm thì quy đổi lại.
 watch(rates, (r) => {

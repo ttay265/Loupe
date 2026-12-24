@@ -1,4 +1,5 @@
 // Thay cho web/background/IPC.ts của EE2: gọi mạng qua tiến trình chính.
+import { readNotes, type ModNotes } from "../logic/notes";
 import { bridge } from "./bridge";
 
 export class NetError extends Error {
@@ -16,6 +17,24 @@ const cooldown = new Map<string, number>();
 /** 429 thì trang trade báo phải nghỉ bao lâu; trong lúc đó không gửi thêm gì. */
 export function cooldownLeft(host = "www.pathofexile.com") {
   return Math.max(0, Math.ceil(((cooldown.get(host) ?? 0) - Date.now()) / 1000));
+}
+
+/**
+ * Cờ của từng mod (fractured, desecrated...) theo id listing, vì engine đọc xong
+ * response là bỏ mất. Engine nhớ kết quả vài phút nên ở đây cũng phải nhớ.
+ */
+const notes = new Map<string, ModNotes>();
+const MAX_NOTES = 600;
+export const modNotes = (id: string) => notes.get(id);
+function keepNotes(body: string) {
+  for (const [id, n] of readNotes(body)) {
+    notes.delete(id);
+    notes.set(id, n);
+  }
+  for (const id of notes.keys()) {
+    if (notes.size <= MAX_NOTES) break;
+    notes.delete(id);
+  }
 }
 
 async function proxy(url: string, init: RequestInit = {}): Promise<Response> {
@@ -43,6 +62,8 @@ async function proxy(url: string, init: RequestInit = {}): Promise<Response> {
   }
   if (!isJson && (res.status === 403 || res.status === 401)) throw new NetError("blocked");
   if (!isJson && res.status >= 500) throw new NetError("maintenance");
+
+  if (res.status === 200 && url.includes("/api/trade2/fetch/")) keepNotes(res.body);
 
   const noBody = res.status === 204 || res.status === 304;
   return new Response(noBody ? null : res.body, { status: res.status, headers });

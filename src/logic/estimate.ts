@@ -20,6 +20,9 @@ export interface Estimate {
   confidence: "high" | "medium" | "low";
 }
 
+/** Con số to: mức nên treo, hoặc đầu dưới của vùng giá (theo cài đặt). */
+export const headline = (e: Estimate, pick: "fair" | "low") => (pick === "low" ? e.low : e.fair);
+
 const GAP = Math.log(1.8);
 /** Hai người bán liền nhau chênh hơn mức này thì thuộc hai nhóm giá khác nhau. */
 const SPLIT = Math.log(2.5);

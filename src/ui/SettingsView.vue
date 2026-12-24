@@ -62,6 +62,9 @@ const gpuAtStart = settings.gpu;
     <div class="row"><span>{{ t("set.core") }}</span>
       <Seg v-model="settings.coreCurrency" :label="t('set.core')" :options="[{ value: 'exalted', label: 'Exalted' }, { value: 'chaos', label: 'Chaos' }]" />
     </div>
+    <div class="row"><span>{{ t("set.main") }}<small>{{ t("set.main.hint") }}</small></span>
+      <Seg v-model="settings.mainPrice" :label="t('set.main')" :options="[{ value: 'fair', label: t('set.main.fair') }, { value: 'low', label: t('set.main.low') }]" />
+    </div>
     <div class="row"><span>{{ t("set.tolerance") }}</span>
       <Seg v-model="settings.tolerance" :label="t('set.tolerance')" :options="[0, 5, 10, 20, 30].map((v) => ({ value: v, label: `${v}%` }))" />
     </div>

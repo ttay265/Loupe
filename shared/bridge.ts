@@ -23,6 +23,8 @@ export interface Settings {
   /** Phần trăm cho phép thấp hơn roll của món đang check. */
   tolerance: number;
   coreCurrency: "exalted" | "chaos";
+  /** Con số to: mức nên treo, hay đầu dưới của vùng giá. */
+  mainPrice: "fair" | "low";
   searchOnOpen: boolean;
   liveSearch: boolean;
   useNinja: boolean;
@@ -57,6 +59,7 @@ export const defaultSettings = (): Settings => ({
   listing: "securable",
   tolerance: 10,
   coreCurrency: "exalted",
+  mainPrice: "fair",
   searchOnOpen: true,
   liveSearch: true,
   useNinja: true,

@@ -114,7 +114,7 @@ const inner = computed(() => props.width - 2);
       </template>
     </div>
     <Transition name="fly">
-      <Flyout v-if="view === 'item' && hotListing" class="flyout" :listing="hotListing" />
+      <Flyout v-if="view === 'item' && hotListing" class="flyout" :listing="hotListing" :unit="unit" />
     </Transition>
   </div>
 </template>

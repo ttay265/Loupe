@@ -1,12 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { init } from "@/assets/data";
 import items from "./fixtures/items.json";
 import recorded from "./fixtures/fetchResponses.json";
 import { net } from "./setup";
 import { mockTrade, type MockWorld } from "./mock/trade";
-import { settings } from "../src/state/settings";
+import { initSettings, settings } from "../src/state/settings";
+import { history } from "../src/state/history";
+import { buildBlocks, rollsOf } from "../src/logic/card";
 import {
-  check, dirty, listings, openItem, rows, run, search, selectTab, setBound, setTolerance, tab, toggle, verdict, weakest,
+  asking, check, dirty, listings, openItem, rows, run, search, selectTab, setBound, setTolerance, tab, toggle, verdict, weakest,
 } from "../src/state/check";
 import { RATE_LIMIT_RULES } from "@/web/price-check/trade/common";
 
@@ -26,6 +29,8 @@ beforeEach(() => {
   net.calls.length = 0;
   for (const set of Object.values(RATE_LIMIT_RULES)) for (const rl of set) rl.stack.length = 0;
   world.maxFilters = undefined;
+  world.mods = undefined;
+  settings.mainPrice = "fair";
   net.handler = (url, body) => {
     const r = mockTrade(url, body ? JSON.stringify(body) : undefined, world, { items: "", stats: "" });
     return { status: r.status, json: JSON.parse(r.body || "null"), headers: Object.fromEntries(r.headers) };
@@ -153,6 +158,68 @@ describe("unique", () => {
     openItem(items.UniqueItem.replace("56(50-70)", "70(50-70)"));
     const on = rows.value.filter((r) => !r.stat.disabled);
     expect(on.map((r) => r.text)).toEqual(["70% increased Energy Shield"]);
+  });
+});
+
+describe("con số to", () => {
+  it("cài đặt cũ chưa có mục này thì vẫn là giá nên treo", () => {
+    const old = structuredClone({ ...settings }) as Partial<typeof settings>;
+    delete old.mainPrice;
+    initSettings(old as typeof settings);
+    expect(settings.mainPrice).toBe("fair");
+  });
+
+  it("đổi cài đặt thì số và giá trong lịch sử đổi ngay, không tìm lại", async () => {
+    open("NewExplicitTypeDefinitions");
+    await run();
+    const { fair, low } = verdict.value!;
+    expect(low).toBeLessThan(fair);
+    const saved = () => history.value[0].worth.mods;
+    expect([asking.value, saved()]).toEqual([fair, fair]);
+    const calls = net.calls.length;
+    settings.mainPrice = "low";
+    await nextTick();
+    expect([asking.value, saved()]).toEqual([low, low]);
+    expect(net.calls.length).toBe(calls);
+  });
+
+  it("đổi cài đặt thì mọi tab đã tìm của món đang mở đều đổi giá trong lịch sử", async () => {
+    open("NewExplicitTypeDefinitions");
+    const lows: Record<string, number> = {};
+    for (const id of ["mods", "base"] as const) {
+      selectTab(id);
+      await run();
+      lows[id] = verdict.value!.low;
+    }
+    settings.mainPrice = "low";
+    await nextTick();
+    expect(history.value[0].worth).toMatchObject(lows);
+  });
+});
+
+describe("thẻ món của người bán", () => {
+  it.each(["flags", "split", "text"] as const)("mod dạng %s: đủ dòng, đúng nhãn, đúng tier", async (shape) => {
+    world.mods = shape;
+    open("ItemAllTheModifierTypes");
+    await run();
+    const first = listings.value.find((l) => l.id.includes("-0-"))!;
+    const blocks = buildBlocks(first.item!, first.notes, rollsOf(check.value!.item));
+    expect(blocks.map((b) => [b.id, b.lines.length])).toEqual([["enchant", 3], ["skill", 1], ["implicit", 1], ["explicit", 6]]);
+    const mods = blocks[3].lines;
+    expect(mods[0]).toMatchObject({ tier: "P2", side: "prefix", marks: ["fractured"] });
+    expect(mods.filter((l) => l.marks.length).map((l) => l.marks)).toEqual([["fractured"], ["desecrated"]]);
+    expect(mods.every((l) => l.own !== undefined)).toBe(true);
+  });
+
+  it("lần sau engine lấy từ bộ nhớ, không qua mạng, vẫn còn nhãn", async () => {
+    open("ItemAllTheModifierTypes");
+    await run();
+    const before = listings.value.map((l) => l.notes);
+    const calls = net.calls.length;
+    await run();
+    expect(net.calls.length).toBe(calls);
+    expect(before.some(Boolean)).toBe(true);
+    expect(listings.value.map((l) => l.notes)).toEqual(before);
   });
 });
 

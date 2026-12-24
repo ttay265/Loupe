@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { bridge } from "../shims/bridge";
-import { listings, market, ninja, pricing, search, stale, verdict } from "../state/check";
+import { asking, listings, market, ninja, pricing, search, stale, verdict } from "../state/check";
 import { rates } from "../shims/Prices";
 import { isThin } from "../logic/exchange";
 import { formatAmount, formatMoney, humanMoney, smallUnit } from "../logic/money";
@@ -16,7 +16,7 @@ defineEmits<{ hover: [string[]]; settings: [] }>();
 
 const say = (ex: number) => formatMoney(humanMoney(ex, rates.value, settings.coreCurrency));
 /** Con số chính: giá Currency Exchange nếu có, không thì ước tính từ web trade. */
-const main = computed(() => market.value?.ex ?? verdict.value?.fair);
+const main = computed(() => market.value?.ex ?? asking.value);
 const price = computed(() =>
   main.value === undefined ? null : humanMoney(main.value, rates.value, settings.coreCurrency),
 );
@@ -30,7 +30,8 @@ const advice = computed(() => {
   const v = verdict.value;
   if (!v) return "";
   const [low, high] = [say(v.low), say(v.high)];
-  return low === high || v.high < v.low * 1.07 ? t("verdict.flat") : t("verdict.fast", { low, high });
+  if (low === high || v.high < v.low * 1.07) return t("verdict.flat");
+  return settings.mainPrice === "low" ? t("verdict.lowest", { high }) : t("verdict.fast", { low, high });
 });
 const basis = computed(() => {
   const v = verdict.value;
@@ -63,7 +64,7 @@ const thin = computed(() => isThin(market.value?.units));
 const web = computed(() => {
   if (!market.value || !settled.value) return "";
   const v = verdict.value;
-  if (v) return t("market.web", { price: say(v.fair), n: v.used });
+  if (v) return t(settings.mainPrice === "low" ? "market.webLow" : "market.web", { price: say(asking.value!), n: v.used });
   return listings.value.length ? "" : t("market.webNone");
 });
 const working = computed(
