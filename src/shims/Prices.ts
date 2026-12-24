@@ -5,6 +5,7 @@ import { computed, shallowRef } from "vue";
 import { Host } from "./IPC";
 import { settings } from "../state/settings";
 import type { Rates } from "../logic/money";
+import { findLine, type ExchangeSection } from "../logic/exchange";
 import { TRADE_TAG_TO_REF } from "@/assets/data";
 
 const TTL = 60 * 60 * 1000;
@@ -39,7 +40,13 @@ interface Spark {
 }
 interface ExchangeOverview {
   core: NinjaCore;
-  lines: Array<{ id: string; primaryValue: number; sparkline?: Spark }>;
+  lines: Array<{
+    id: string;
+    primaryValue: number;
+    /** Tổng giá trị đã đổi, tính bằng `core.primary`. Bản lưu cũ trên đĩa không có. */
+    volumePrimaryValue?: number;
+    sparkLine?: Spark;
+  }>;
   items: Array<{ id: string; name: string }>;
 }
 interface StashOverview {
@@ -58,7 +65,11 @@ interface StashOverview {
 export interface NinjaPrice {
   ex: number;
   listings?: number;
+  /** Phần trăm thay đổi trong 7 ngày. */
   change?: number;
+  /** Chỉ có ở hàng trên Currency Exchange: đã đổi tổng cộng bao nhiêu ex, bao nhiêu cái. */
+  volume?: number;
+  units?: number;
   url: string;
 }
 
@@ -111,14 +122,17 @@ function slimDown(data: unknown) {
         name: l.name,
         baseType: l.baseType,
         primaryValue: l.primaryValue,
+        volumePrimaryValue: (l as { volumePrimaryValue?: number }).volumePrimaryValue,
         listingCount: l.listingCount,
         corrupted: l.corrupted,
-        sparkLine: spark && { totalChange: spark.totalChange },
+        sparkLine: spark && { totalChange: hasPast(spark) ? spark.totalChange : undefined },
       };
     }),
     items: items?.map(({ id, name }) => ({ id, name })),
   };
 }
+/** Món mới có giá thì chỉ điểm cuối có số: chưa có gì để so. */
+const hasPast = ({ data }: Spark) => !data || data.slice(0, -1).some((v) => v !== null);
 function readDisk(key: string) {
   try {
     return JSON.parse(localStorage.getItem(`ninja:${key}`)!) as { at: number; data: unknown };
@@ -246,34 +260,22 @@ export async function ninjaUnique(
   return line ? toNinjaPrice(line, unit, league) : null;
 }
 
-/** Mục của poe.ninja chứa món hàng này, đoán theo loại và tên. */
-export function exchangeType(name: string, category?: string): string {
-  if (category?.startsWith("Uncut")) return "UncutGems";
-  if (category === "Omen" || /^Omen /.test(name)) return "Ritual";
-  if (/ Idol$|^Idol /.test(name)) return "Idols";
-  if (/Soul Core/.test(name)) return "SoulCores";
-  if (category === "SoulCore") return "Runes";
-  if (/Essence/.test(name)) return "Essences";
-  if (/Liquid (?!Verisium)/.test(name)) return "Delirium";
-  if (/Catalyst$/.test(name)) return "Breach";
-  if (/(Collarbone|Jawbone|Rib|Cranium|Vertebrae)$/.test(name)) return "Abyss";
-  if (/Verisium|Alloy$|Flux/.test(name)) return "Verisium";
-  if (/Splinter$/.test(name) || (category && category !== "Currency")) return "Fragments";
-  return "Currency";
-}
-
-export async function ninjaCurrency(
-  tag: string,
+/** Giá trên Currency Exchange trong game. */
+export async function ninjaExchange(
+  section: ExchangeSection,
   name: string,
-  category?: string,
+  tag?: string,
 ): Promise<NinjaPrice | null> {
   const league = settings.leagueId;
-  const data = await ninja<ExchangeOverview>("exchange", exchangeType(name, category));
+  const data = await ninja<ExchangeOverview>("exchange", section);
   const unit = data && primaryInEx(data.core);
-  const line = data?.lines.find((l) => l.id === tag) as
-    | (ExchangeOverview["lines"][number] & { sparkLine?: Spark })
-    | undefined;
-  return unit && line && league ? toNinjaPrice(line, unit, league) : null;
+  const line = data && findLine(data, name, tag);
+  if (!unit || !line || !league || !(line.primaryValue > 0)) return null;
+  const traded = line.volumePrimaryValue;
+  return {
+    ...toNinjaPrice(line, unit, league),
+    ...(typeof traded === "number" ? { volume: traded * unit, units: traded / line.primaryValue } : {}),
+  };
 }
 
 function toNinjaPrice(

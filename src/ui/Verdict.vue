@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { bridge } from "../shims/bridge";
-import { listings, ninja, search, stale, verdict } from "../state/check";
+import { listings, market, ninja, pricing, search, stale, verdict } from "../state/check";
 import { rates } from "../shims/Prices";
+import { isThin } from "../logic/exchange";
 import { formatAmount, formatMoney, humanMoney } from "../logic/money";
 import { calm, settings } from "../state/settings";
 import { t } from "../i18n";
@@ -14,13 +15,14 @@ defineProps<{ hot: string[]; width: number; unit: number }>();
 defineEmits<{ hover: [string[]]; settings: [] }>();
 
 const say = (ex: number) => formatMoney(humanMoney(ex, rates.value, settings.coreCurrency));
-const price = computed(() => {
-  const v = verdict.value;
-  return v && humanMoney(v.fair, rates.value, settings.coreCurrency);
-});
+/** Con số chính: giá Currency Exchange nếu có, không thì ước tính từ web trade. */
+const main = computed(() => market.value?.ex ?? verdict.value?.fair);
+const price = computed(() =>
+  main.value === undefined ? null : humanMoney(main.value, rates.value, settings.coreCurrency),
+);
 /** Giá theo ex kèm theo khi con số chính nói bằng divine. */
 const also = computed(() =>
-  price.value?.unit === "div" ? `${formatAmount(verdict.value!.fair)} ex` : "",
+  price.value?.unit === "div" ? `${formatAmount(main.value!)} ex` : "",
 );
 const advice = computed(() => {
   const v = verdict.value;
@@ -38,22 +40,57 @@ const basis = computed(() => {
 });
 const ninjaText = computed(() => {
   const n = ninja.value;
-  if (!n) return "";
+  if (!n || market.value) return "";
   return n.listings
     ? t("verdict.ninjaCount", { price: say(n.ex), n: n.listings })
     : t("verdict.ninja", { price: say(n.ex) });
 });
-const working = computed(() => search.phase === "searching" || search.phase === "waiting");
+const trend = computed(() => {
+  const change = market.value?.change;
+  if (change === undefined) return "";
+  const p = formatAmount(Math.round(Math.abs(change)));
+  return p === "0" ? t("market.flat") : t(change > 0 ? "market.up" : "market.down", { p });
+});
+const trades = computed(() => {
+  const m = market.value;
+  if (m?.volume === undefined) return "";
+  return t("market.volume", { value: say(m.volume), n: formatAmount(Math.max(1, Math.round(m.units!))) });
+});
+const thin = computed(() => isThin(market.value?.units));
+/** Người dùng tự tìm thêm trên web trade: chỉ là thông tin phụ. */
+const web = computed(() => {
+  if (!market.value || !settled.value) return "";
+  const v = verdict.value;
+  if (v) return t("market.web", { price: say(v.fair), n: v.used });
+  return listings.value.length ? "" : t("market.webNone");
+});
+const working = computed(
+  () => pricing.value || search.phase === "searching" || search.phase === "waiting",
+);
 const settled = computed(() => search.phase === "done" && !stale.value);
-const stuck = computed(() => search.phase === "failed" || (settled.value && !listings.value.length));
+const failed = computed(() => search.phase === "failed" && !pricing.value);
+const stuck = computed(
+  () => !market.value && !pricing.value && (failed.value || (settled.value && !listings.value.length)),
+);
+/** Có giá Currency Exchange rồi thì thước giá chỉ hiện khi đang xem web trade. */
+const strip = computed(() => {
+  if (stuck.value) return false;
+  if (!market.value && !pricing.value) return true;
+  return listings.value.length > 0 || search.phase === "searching" || search.phase === "waiting";
+});
 
 /** Đọc cho trình đọc màn hình một lần khi có kết quả, thay vì đọc con số đang chạy. */
 const spoken = computed(() => {
   if (working.value) return t(search.phase === "waiting" ? "search.wait" : "verdict.looking", { s: search.countdown });
-  if (search.phase === "failed") return t(`problem.${search.problem!.kind}`);
+  const problem = failed.value ? t(`problem.${search.problem!.kind}`) : "";
+  if (problem && !market.value) return problem;
   if (stuck.value) return t("none.title");
-  if (!price.value || stale.value) return "";
-  return [`${formatAmount(price.value.amount)} ${price.value.unit}.`, advice.value, basis.value].join(" ");
+  if (!price.value || (stale.value && !market.value)) return "";
+  const amount = `${formatAmount(price.value.amount)} ${price.value.unit}.`;
+  if (market.value)
+    return [`${t("market.title")}: ${amount}`, trades.value, thin.value && t("market.thin"), trend.value, web.value, problem]
+      .filter(Boolean).join(" ");
+  return [amount, advice.value, basis.value].join(" ");
 });
 
 // Con số trượt từ giá cũ sang giá mới thay vì nhảy.
@@ -81,7 +118,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
     <Trouble v-if="stuck" @settings="$emit('settings')" />
     <div v-if="!stuck || ninjaText" class="line" :class="{ alone: stuck }">
       <Transition v-if="!stuck" name="swap" mode="out-in" type="transition">
-        <div v-if="price" class="price num" :class="{ dim: stale }">
+        <div v-if="price" class="price num" :class="{ dim: stale && !market }">
           <Orb :currency="price.unit" class="coin" />
           <p><b>{{ formatAmount(shown) }}</b><small>{{ price.unit }}</small><span v-if="also">{{ also }}</span></p>
         </div>
@@ -90,8 +127,16 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
         <p v-else class="price num wait still">{{ t("verdict.unknown") }}</p>
       </Transition>
       <Transition name="swap">
-        <div v-if="price || ninjaText || (settled && listings.length)" class="say" :class="{ dim: stale }">
-          <template v-if="price">
+        <div v-if="price || ninjaText || (settled && listings.length)" class="say" :class="{ dim: stale && !market }">
+          <template v-if="market">
+            <p>{{ t("market.title") }}</p>
+            <p v-if="trades" class="basis">{{ trades }}</p>
+            <p v-if="thin" class="basis low">{{ t("market.thin") }}</p>
+            <p v-if="trend" class="basis">{{ trend }}</p>
+            <p v-if="web" class="basis">{{ web }}</p>
+            <button type="button" class="link" @click="bridge().openExternal(market.url)">{{ t("market.link") }}</button>
+          </template>
+          <template v-else-if="price">
             <p>{{ advice }}</p>
             <p class="basis" :class="verdict!.confidence">{{ basis }}</p>
           </template>
@@ -100,7 +145,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf));
         </div>
       </Transition>
     </div>
-    <PriceStrip v-if="!stuck" :hot="hot" :width="width" :unit="unit" :label="t('strip.label', { n: listings.length })" @hover="$emit('hover', $event)" />
+    <Trouble v-if="market && failed" @settings="$emit('settings')" />
+    <PriceStrip v-if="strip" :hot="hot" :width="width" :unit="unit" :label="t('strip.label', { n: listings.length })" @hover="$emit('hover', $event)" />
   </section>
 </template>
 <style scoped>

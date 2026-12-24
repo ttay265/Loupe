@@ -60,6 +60,8 @@ const mock = {
   check(text: string, price: number, opts: Partial<MockWorld> & { x?: number; y?: number; locked?: boolean } = {}) {
     delete world.maxFilters;
     delete world.sellers;
+    delete world.traded;
+    delete world.change;
     Object.assign(world, { item: text, price }, opts);
     onState({ attached: true, game: false, interactive: opts.locked ?? true, byKey: false });
     onItem({ text, x: opts.x ?? innerWidth - 200, y: opts.y ?? 400, locked: opts.locked ?? true });

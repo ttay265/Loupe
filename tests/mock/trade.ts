@@ -1,6 +1,8 @@
 // Giả lập trang trade và poe.ninja để chạy thử giao diện. Dạng dữ liệu theo
 // response thật mà EE2 ghi lại (tests/fixtures/fetchResponses.json); giá là bịa.
 
+import exchange from "../fixtures/ninja-exchange.json";
+
 export interface MockWorld {
   /** Text món đồ đang check, để sinh ra những món tương tự. */
   item: string;
@@ -9,6 +11,9 @@ export interface MockWorld {
   /** Buộc trả về 0 kết quả khi có nhiều hơn chừng này mod được bật. */
   maxFilters?: number;
   sellers?: number;
+  /** Currency Exchange: số cái đã đổi, mức thay đổi 7 ngày; `false` là poe.ninja lỗi. */
+  traded?: number | false;
+  change?: number;
 }
 
 export const LEAGUE = "Conquerors of Wraeclast";
@@ -60,20 +65,9 @@ export function mockTrade(
   if (u.pathname.endsWith("/data/stats")) return json(data.stats);
 
   if (u.host === "poe.ninja") {
+    if (world.traded === false) return { status: 500, headers: [["content-type", "application/json"]], body: "{}" };
     const core = { items: [], rates: { exalted: DIV, chaos: DIV / CHAOS }, primary: "divine", secondary: "chaos" };
-    if (u.pathname.includes("/exchange/"))
-      return json({
-        core,
-        lines: [
-          { id: "divine", primaryValue: 1 },
-          { id: "exalted", primaryValue: 1 / DIV },
-          { id: "chaos", primaryValue: CHAOS / DIV },
-          { id: "annul", primaryValue: 0.3468 },
-          { id: "regal", primaryValue: 0.0028 },
-          { id: "vaal", primaryValue: 0.0155 },
-        ],
-        items: [],
-      });
+    if (u.pathname.includes("/exchange/")) return json({ core, ...exchangeOverview(u.searchParams.get("type") ?? "", world) });
     const name = world.item.split("\n")[2];
     const base = world.item.split("\n")[3];
     return json({
@@ -108,7 +102,7 @@ export function mockTrade(
     const worth: Record<string, number> = { divine: DIV, exalted: 1, chaos: CHAOS };
     const goal = worth[want[0]] ?? world.price;
     const result = Object.fromEntries(
-      Array.from({ length: 30 }, (_, i) => {
+      Array.from({ length: world.sellers ?? 30 }, (_, i) => {
         const currency = have[i % have.length];
         const lot = Math.max(1, Math.ceil(worth[currency] / goal));
         return [`x${i}`, {
@@ -124,7 +118,7 @@ export function mockTrade(
         }];
       }),
     );
-    return json({ id: "xchg", total: 30, result }, limits("5:15:60,10:90:300", "1:15:0,1:90:0"));
+    return json({ id: "xchg", total: world.sellers ?? 30, result }, limits("5:15:60,10:90:300", "1:15:0,1:90:0"));
   }
 
   const fetched = /\/api\/trade2\/fetch\/([^?]+)$/.exec(u.pathname);
@@ -134,6 +128,36 @@ export function mockTrade(
       limits("12:4:60,16:12:60", "1:4:0,1:12:0"),
     );
   return { status: 404, headers: [], body: "" };
+}
+
+/**
+ * Một mục của Currency Exchange: tên và id thật, giá bịa; món đang check thì theo `world`.
+ * Mục Currency được tải từ lúc mở app, nên currency trong preview-ui giữ giá bịa ở đây.
+ */
+function exchangeOverview(type: string, world: MockWorld) {
+  const list = (exchange as unknown as Record<string, Array<[string, string]>>)[type] ?? [];
+  const core: Record<string, number> = { divine: 1, exalted: 1 / DIV, chaos: CHAOS / DIV };
+  const usual: Record<string, number> = {
+    annul: 0.3468, regal: 0.0028, vaal: 0.0155, alch: 0.0044, wisdom: 0.0000225, mirror: 2000,
+  };
+  const checked = world.item.split(/\r?\n/).find((_, i, all) => all[i - 1]?.startsWith("Rarity: "));
+  return {
+    lines: list.map(([id, name]) => {
+      const mine = name === checked;
+      const r = rng(hash(id));
+      const primaryValue = core[id] ?? (mine ? world.price / DIV : (usual[id] ?? 10 ** (r() * 4 - 3)));
+      const totalChange = (mine ? world.change : undefined) ?? Math.round(r() * 160 - 70);
+      return {
+        id,
+        primaryValue,
+        volumePrimaryValue: primaryValue * ((mine && world.traded) || 30 + Math.floor(r() * 5000)),
+        maxVolumeCurrency: "divine",
+        maxVolumeRate: 1 / primaryValue,
+        sparkline: { totalChange, data: Array.from({ length: 7 }, (_, i) => (totalChange * (i + 1)) / 7) },
+      };
+    }),
+    items: list.map(([id, name]) => ({ id, name, image: "", category: type, detailsId: id })),
+  };
 }
 
 const SELLERS = ["brana", "TideCaller", "mossy_oak", "Kestrelin", "vexhart", "Quillon", "sundew", "Orrery"];

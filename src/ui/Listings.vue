@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { bridge } from "../shims/bridge";
 import {
-  budget, check, dirty, isBulk, listings, run, search, stale, tradeUrl, verdict,
+  budget, check, dirty, isBulk, listings, market, pricing, run, search, stale, tradeUrl, verdict,
   type Listing,
 } from "../state/check";
 import { rates } from "../shims/Prices";
@@ -58,7 +58,7 @@ const isBait = (id: string) => Boolean(verdict.value?.bait.has(id));
 <template>
   <section class="market">
     <div class="bar">
-      <button type="button" class="btn go" :class="{ main: dirty || search.phase === 'idle' }" :disabled="busy" @click="run()">
+      <button type="button" class="btn go" :class="{ main: dirty || (search.phase === 'idle' && !market && !pricing) }" :disabled="busy" @click="run()">
         {{ label }}
       </button>
       <select v-if="!isBulk" v-model="settings.listing" class="btn" :aria-label="t('set.listing')" :title="t('set.listing')">

@@ -13,6 +13,7 @@ import {
 import type { StatFilter } from "@/web/price-check/filters/interfaces";
 import { estimate, type Estimate } from "../logic/estimate";
 import { toProblem, type Problem } from "../logic/errors";
+import { exchangeSection } from "../logic/exchange";
 import { uniqueKind } from "../logic/kinds";
 import { toEx } from "../logic/money";
 import { buildRows, type Row } from "../logic/rows";
@@ -22,7 +23,7 @@ import { loadLeagues } from "./leagues";
 import { settings } from "./settings";
 import {
   loadRates,
-  ninjaCurrency,
+  ninjaExchange,
   ninjaUnique,
   rates,
   type NinjaPrice,
@@ -69,6 +70,8 @@ export const unreadable = shallowRef<{ raw: string; reason: string } | null>(nul
 /** Unique chưa identify và có nhiều khả năng. */
 export const candidates = shallowRef<BaseType[]>([]);
 export const ninja = shallowRef<NinjaPrice | null>(null);
+/** Đang hỏi giá Currency Exchange, chưa biết có hay không. */
+export const pricing = shallowRef(false);
 
 export const search = reactive({
   phase: "idle" as Phase,
@@ -128,6 +131,17 @@ export const verdict = computed<Estimate | null>(() =>
   ),
 );
 
+/** Món bán trên Currency Exchange thì giá ở đó là con số chính, không phải giá treo trên web trade. */
+export const market = computed(() => {
+  const c = check.value;
+  return c && sectionOf(c.item) ? ninja.value : null;
+});
+function sectionOf(item: ParsedItem) {
+  // logbook, fragment đã có mod riêng thì không đổi trên sàn được nữa
+  if (item.rarity && item.rarity !== ItemRarity.Normal) return;
+  return exchangeSection(item.info);
+}
+
 /** Phần còn lại của hạn mức tìm kiếm mà trang trade cho phép (0..1). */
 export const budget = computed(() => {
   let left = 1;
@@ -141,14 +155,12 @@ export const budget = computed(() => {
 export function openItem(raw: string) {
   cancel();
   touched.clear();
-  results.clear();
-  for (const k of Object.keys(lastKeys)) delete lastKeys[k as TabId];
-  listings.value = [];
-  stale.value = false;
+  forgetResults();
   candidates.value = [];
+  priceJob += 1;
+  pricing.value = false;
   ninja.value = null;
   unreadable.value = null;
-  Object.assign(search, { phase: "idle", problem: null, total: 0, queryId: "", inexact: false });
 
   const parsed = parseClipboard(raw);
   if (parsed.isErr()) {
@@ -169,6 +181,14 @@ export function openItem(raw: string) {
     return start(raw, { ...item, info: options[0] });
   }
   start(raw, item);
+}
+
+function forgetResults() {
+  results.clear();
+  for (const k of Object.keys(lastKeys)) delete lastKeys[k as TabId];
+  listings.value = [];
+  stale.value = false;
+  Object.assign(search, { phase: "idle", problem: null, total: 0, queryId: "", inexact: false });
 }
 
 let pending: { raw: string; item: ParsedItem } | null = null;
@@ -200,6 +220,7 @@ function start(raw: string, item: ParsedItem) {
     tolerance: settings.tolerance,
   };
   void loadRates();
+  if (sectionOf(item) && settings.useNinja) return void loadMarket(item, settings.searchOnOpen);
   void loadNinja(item);
   if (settings.searchOnOpen) void run();
 }
@@ -227,15 +248,61 @@ export function titles(raw: string, item: ParsedItem) {
 
 async function loadNinja(item: ParsedItem) {
   const kind = uniqueKind(item);
-  const tag = tradeTag(item);
-  const price =
-    kind && item.info.unique
-      ? await ninjaUnique(kind, item.info.refName, item.info.unique.base, Boolean(item.isCorrupted))
-      : tag
-        ? await ninjaCurrency(tag, item.info.refName, item.info.craftable?.category)
-        : null;
+  if (!kind || !item.info.unique) return;
+  const price = await ninjaUnique(kind, item.info.refName, item.info.unique.base, Boolean(item.isCorrupted));
   if (check.value?.item === item) ninja.value = price;
 }
+
+/** poe.ninja không trả lời sau chừng này thì cứ tìm trên web trade, giá sàn về sau thì thay vào. */
+const PATIENCE = 4000;
+let priceJob = 0;
+/** Hỏi giá Currency Exchange trước; không có thì mới tìm trên web trade (nếu `fallback`). */
+async function loadMarket(item: ParsedItem, fallback: boolean) {
+  const job = ++priceJob;
+  // seq đổi nghĩa là người dùng đã tự bấm tìm hoặc đã đóng panel
+  const id = seq;
+  ninja.value = null;
+  pricing.value = true;
+  if (!settings.leagueId) await loadLeagues();
+  if (job !== priceJob) return;
+  if (!settings.leagueId) {
+    pricing.value = false;
+    if (fallback && id === seq) noLeague();
+    return;
+  }
+  const timer = setTimeout(() => {
+    if (job !== priceJob || !fallback || id !== seq) return;
+    pricing.value = false;
+    void run();
+  }, PATIENCE);
+  const price = await ninjaExchange(sectionOf(item)!, item.info.refName, tradeTag(item));
+  clearTimeout(timer);
+  if (job !== priceJob) return;
+  ninja.value = price;
+  pricing.value = false;
+  if (price) save(check.value!);
+  else if (fallback && id === seq) void run();
+}
+
+// Giá sàn là của từng league: đổi league thì coi như mở lại món đó.
+watch(
+  () => settings.leagueId,
+  (_, before) => {
+    const c = check.value;
+    if (!before || !c || !sectionOf(c.item) || !settings.useNinja) return;
+    const again = settings.searchOnOpen || (settings.liveSearch && lastKeys[c.active] !== undefined);
+    cancel();
+    forgetResults();
+    void loadMarket(c.item, again);
+  },
+);
+watch(
+  () => settings.useNinja,
+  () => {
+    const c = check.value;
+    if (c && sectionOf(c.item)) void loadMarket(c.item, settings.searchOnOpen && search.phase === "idle");
+  },
+);
 
 export function closeItem() {
   cancel();
@@ -319,11 +386,7 @@ export async function run() {
     await loadLeagues();
     if (id !== seq) return;
   }
-  if (!settings.leagueId) {
-    search.phase = "failed";
-    search.problem = { kind: "league" };
-    return;
-  }
+  if (!settings.leagueId) return noLeague();
   t.filters.trade.league = settings.leagueId;
   search.phase = "searching";
   search.problem = null;
@@ -344,6 +407,11 @@ export async function run() {
     if (problem.kind === "wait" && problem.auto) countdown(problem.seconds, id);
     else search.phase = "failed";
   }
+}
+
+function noLeague() {
+  search.phase = "failed";
+  search.problem = { kind: "league" };
 }
 
 async function runTrade(c: Check, t: Tab, id: number) {
@@ -460,7 +528,7 @@ function countdown(seconds: number, id: number) {
 
 function save(c: Check) {
   const { raw, name, base, item } = c;
-  remember({ raw, name, base, rarity: item.rarity ?? "" }, c.active, verdict.value?.fair);
+  remember({ raw, name, base, rarity: item.rarity ?? "" }, c.active, market.value?.ex ?? verdict.value?.fair);
 }
 
 // Tỷ giá về sau kết quả tìm thì quy đổi lại.

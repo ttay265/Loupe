@@ -46,11 +46,17 @@ Mở panel bằng phím giữ (`Ctrl + Alt + D`) hoặc `Shift + Space`, rồi d
 - **Base craft** (đồ trắng, magic, rare còn craft được): tìm đúng base, ilvl, quality trên 20%, implicit và mod fractured. Bỏ qua các mod sẽ bị craft đè.
 - **Unique**: tìm theo tên. Chỉ siết theo roll khi roll nằm trong 25% cao nhất.
 
-Currency, gem, waystone, tablet cũng tra được, với giao diện đơn giản hơn.
+Gem, waystone, tablet cũng tra được, với giao diện đơn giản hơn.
+
+### Hàng trên Currency Exchange
+
+Currency, essence, rune, soul core, idol, omen, catalyst, fragment, uncut gem, lineage support gem và những món khác bán trên Currency Exchange trong game gần như không ai treo trên web trade. Với các món này, con số chính là giá Currency Exchange lấy từ poe.ninja (cập nhật tối đa 1 lần/giờ), kèm lượng đã đổi, mức tăng giảm trong 7 ngày và cảnh báo khi ít người đổi (dưới 20 cái).
+
+Loupe không tự tìm trên web trade nữa, bấm **Tìm** nếu muốn xem ai đang treo. Khi poe.ninja không có giá, hoặc đã tắt poe.ninja trong cài đặt, Loupe tìm trên web trade như các món khác.
 
 ## Con số ước tính tính thế nào
 
-Loupe lấy các listing rẻ nhất, gộp món trùng của cùng người bán, bỏ vài món đầu nếu rẻ hơn hẳn phần còn lại (hơn 1.8 lần), rồi đọc 12 người bán tiếp theo: mức nên treo là phân vị 35%, khoảng gợi ý là 10% tới 70%. Nếu giá nhảy vọt giữa chừng (hơn 2.5 lần) thì chỉ tính nhóm rẻ nhất và báo riêng mức kế tiếp. Với hàng giống hệt nhau như key, rune, currency, Loupe đối chiếu thêm với poe.ninja để biết nhóm nào là giá thật. Đây là giá người bán đòi, không phải giá đã bán được.
+Loupe lấy các listing rẻ nhất, gộp món trùng của cùng người bán, bỏ vài món đầu nếu rẻ hơn hẳn phần còn lại (hơn 1.8 lần), rồi đọc 12 người bán tiếp theo: mức nên treo là phân vị 35%, khoảng gợi ý là 10% tới 70%. Nếu giá nhảy vọt giữa chừng (hơn 2.5 lần) thì chỉ tính nhóm rẻ nhất và báo riêng mức kế tiếp. Khi bạn tự tìm key, rune, currency trên web trade, Loupe đối chiếu thêm với poe.ninja để biết nhóm nào là giá thật. Đây là giá người bán đòi, không phải giá đã bán được.
 
 ## Khi có lỗi
 
@@ -103,6 +109,6 @@ Mở pull request vào `master`, xem [CONTRIBUTING.md](CONTRIBUTING.md). Chủ r
 - `engine/` và `public/data/` lấy từ [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) và Awakened PoE Trade, giấy phép MIT (`engine/LICENSE`). Loupe không phải bản chính thức của hai dự án đó, đừng báo lỗi của Loupe sang bên họ.
 - Phần lớn code của Loupe do AI viết. Exiled Exchange 2 không nhận code AI (`AI_POLICY.md`), nên đừng gửi pull request phần này về đó.
 - Các font đi kèm đều theo giấy phép OFL, xem `dist/ui/font-licenses.txt` sau khi build.
-- Tỷ giá và giá unique lấy từ [poe.ninja](https://poe.ninja), tối đa 1 lần/giờ mỗi mục. poe.ninja yêu cầu app phát hành rộng phải lấy dữ liệu qua server riêng: ai muốn phát hành file exe thì dựng proxy, hoặc tắt "Lấy tỷ giá và giá unique từ poe.ninja" trong cài đặt.
+- Tỷ giá, giá Currency Exchange và giá unique lấy từ [poe.ninja](https://poe.ninja), tối đa 1 lần/giờ mỗi mục. poe.ninja yêu cầu app phát hành rộng phải lấy dữ liệu qua server riêng: ai muốn phát hành file exe thì dựng proxy, hoặc tắt "Lấy tỷ giá, giá Currency Exchange và giá unique từ poe.ninja" trong cài đặt.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

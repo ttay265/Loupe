@@ -50,7 +50,9 @@ export function formatAmount(n: number): string {
   if (n >= 100) return String(Math.round(n));
   if (n >= 10) return trim(n, n < 20 ? 1 : 0);
   if (n >= 1) return trim(n, 1);
-  return trim(n, 2);
+  if (n >= 0.1 || n <= 0) return trim(n, 2);
+  // hàng rẻ: luôn giữ hai chữ số có nghĩa, 0.0067 chứ không phải 0.01
+  return n.toFixed(Math.min(12, 1 - Math.floor(Math.log10(n)))).replace(/0+$/, "");
 }
 const trim = (n: number, dp: number) => String(Number(n.toFixed(dp)));
 
