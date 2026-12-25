@@ -4,6 +4,10 @@ Mỗi bản ghi theo góc nhìn người chơi. Số phiên bản: sửa lỗi t
 
 ## Chưa phát hành
 
+## 0.7.1 (2026-12-25)
+
+- Theme "Tương phản cao": màu prefix và suffix trong thẻ món giờ cùng chiều với web trade, prefix đỏ hồng, suffix xanh.
+
 ## 0.7.0 (2026-12-24)
 
 - Rê chuột vào món đang bán: thẻ món giờ giống web trade. Enchant và rune, skill, implicit nằm riêng từng khối, mod mang đúng tông màu của trang trade, kèm nhãn Fractured, Desecrated, Crafted, Forgemark.
