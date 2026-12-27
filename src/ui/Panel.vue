@@ -10,6 +10,7 @@ import Filters from "./Filters.vue";
 import Flyout from "./Flyout.vue";
 import Home from "./Home.vue";
 import Icon from "./Icon.vue";
+import KbView from "./KbView.vue";
 import Listings from "./Listings.vue";
 import ModList from "./ModList.vue";
 import NamePlate from "./NamePlate.vue";
@@ -28,7 +29,7 @@ const rate = computed(() => {
 const other = computed(() => (settings.coreCurrency === "chaos" ? "exalted" : "chaos"));
 const swapHint = computed(() => t("rate.swap", { unit: other.value === "chaos" ? "Chaos" : "Exalted" }));
 
-const view = defineModel<"item" | "home" | "settings">("view", { required: true });
+const view = defineModel<"item" | "home" | "settings" | "kb">("view", { required: true });
 const props = defineProps<{
   side: "left" | "right";
   width: number;
@@ -69,7 +70,7 @@ onBeforeUnmount(() => watcher.disconnect());
 watch([() => props.anchor, check, viewport], () => void nextTick(place));
 
 function back() {
-  view.value = view.value === "settings" && check.value ? "item" : "home";
+  view.value = view.value !== "item" && check.value ? "item" : "home";
 }
 /** Mở bằng phím, hoặc đổi trang: Tab kế tiếp phải vào ngay đầu panel. */
 watch(
@@ -89,12 +90,15 @@ const inner = computed(() => props.width - 2);
         <button v-if="rate" type="button" class="link rate" :title="swapHint" :aria-label="`${t('rate', { price: rate })}. ${swapHint}`"
           @click="settings.coreCurrency = other">{{ t("rate", { price: rate }) }}</button>
         <button v-else-if="ratesState === 'failed'" type="button" class="link rate" @click="loadRates(true)">{{ t("rate.failed") }}</button>
-        <button type="button" class="end" :title="t('nav.settings')" :aria-label="t('nav.settings')"
+        <button type="button" class="end" :title="t('nav.kb')" :aria-label="t('nav.kb')"
+          @click="view = view === 'kb' ? (check ? 'item' : 'home') : 'kb'"><Icon name="book" :size="18" /></button>
+        <button type="button" class="next" :title="t('nav.settings')" :aria-label="t('nav.settings')"
           @click="view = view === 'settings' ? (check ? 'item' : 'home') : 'settings'"><Icon name="gear" :size="18" /></button>
         <button type="button" :title="t('nav.close')" :aria-label="t('nav.close')" @click="bridge().focusGame()"><Icon name="close" :size="18" /></button>
       </nav>
 
       <SettingsView v-if="view === 'settings'" />
+      <KbView v-else-if="view === 'kb'" />
       <Home v-else-if="view === 'home' || !check" @open="view = 'item'" />
       <template v-else>
         <NamePlate />
@@ -165,6 +169,7 @@ nav button:first-child {
   margin-left: -0.5rem;
   margin-right: -0.5rem;
 }
+nav button.next,
 nav button:last-child {
   margin-left: -0.625rem;
 }

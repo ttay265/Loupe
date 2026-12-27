@@ -181,6 +181,7 @@ const vi = {
   "set.live": "Tự tìm lại khi chỉnh bộ lọc",
   "set.ninja": "Lấy tỷ giá, giá Currency Exchange và giá unique từ poe.ninja",
   "set.clipboard": "Trả lại clipboard cũ sau khi check",
+  "set.mapTier": "Hiện tier layout khi rê chuột vào map trên bản đồ World",
   "set.theme": "Màu nền",
   "theme.verdigris": "Đồng xanh",
   "theme.ember": "Than ấm",
@@ -217,6 +218,7 @@ const vi = {
   "set.data": "Dữ liệu item: Exiled Exchange 2, {date}",
   "peek.hint": "Giữ {key} rồi đưa chuột vào đây để chỉnh",
   "nav.back": "Quay lại",
+  "nav.kb": "Sổ tay map",
   "nav.settings": "Cài đặt",
   "nav.close": "Đóng",
 } as const;
@@ -392,6 +394,7 @@ const en: Record<Key, string> = {
   "set.live": "Search again when filters change",
   "set.ninja": "Get rates, Currency Exchange and unique prices from poe.ninja",
   "set.clipboard": "Restore clipboard after a check",
+  "set.mapTier": "Show the layout tier when hovering a map on the World map",
   "set.theme": "Theme",
   "theme.verdigris": "Verdigris",
   "theme.ember": "Warm charcoal",
@@ -428,6 +431,7 @@ const en: Record<Key, string> = {
   "set.data": "Item data: Exiled Exchange 2, {date}",
   "peek.hint": "Hold {key} and move the mouse here to edit",
   "nav.back": "Back",
+  "nav.kb": "Map notes",
   "nav.settings": "Settings",
   "nav.close": "Close",
 };

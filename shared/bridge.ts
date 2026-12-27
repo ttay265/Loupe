@@ -28,6 +28,8 @@ export interface Settings {
   searchOnOpen: boolean;
   liveSearch: boolean;
   useNinja: boolean;
+  /** Rê vào map trên bản đồ World thì hiện tier của layout. */
+  mapTier: boolean;
 
   restoreClipboard: boolean;
   copyDelay: number;
@@ -63,6 +65,7 @@ export const defaultSettings = (): Settings => ({
   searchOnOpen: true,
   liveSearch: true,
   useNinja: true,
+  mapTier: true,
   restoreClipboard: false,
   copyDelay: 48,
   scale: 1,
@@ -87,6 +90,15 @@ export interface ItemEvent {
   x: number;
   y: number;
   locked: boolean;
+}
+
+/** Một từ đọc được trên màn hình, đơn vị pixel thật tính từ góc cửa sổ game. */
+export interface ScreenWord {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export interface OverlayState {
@@ -136,4 +148,6 @@ export interface Bridge {
   onState(cb: (e: OverlayState) => void): void;
   onLeave(cb: () => void): void;
   onHotkeyBusy(cb: (keys: string[]) => void): void;
+  /** Chữ quanh con trỏ khi bản đồ World đang mở, từng dòng một. */
+  onMapText(cb: (lines: ScreenWord[][]) => void): void;
 }

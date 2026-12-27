@@ -5,6 +5,7 @@ import { uIOhook } from "uiohook-napi";
 import type { BootInfo, ItemEvent, Settings, TrackArea } from "../shared/bridge";
 import { listFonts, openFonts, readFont } from "./fonts";
 import { Hotkeys } from "./hotkeys";
+import { MapWatch } from "./mapwatch";
 import { fixCloudflareCookies, login, openExternal, proxy } from "./net";
 import { Overlay } from "./overlay";
 import { flushSettings, loadSettings, saveSettings } from "./settings";
@@ -51,13 +52,21 @@ void app.whenReady().then(() => {
   const send = (channel: string, payload?: unknown) =>
     ready ? overlay.window.webContents.send(channel, payload) : void queue.push([channel, payload]);
 
-  const overlay = new Overlay({ active: (game) => hotkeys.set(game) });
+  const mapWatch = new MapWatch((lines) => send("map-text", lines));
+  const overlay = new Overlay({
+    active: (game) => {
+      hotkeys.set(game);
+      mapWatch.set(game);
+    },
+  });
   const hotkeys = new Hotkeys(overlay, {
     item: (e: ItemEvent) => send("item", e),
     copyFailed: () => send("copy-failed"),
     busy: (keys) => send("hotkey-busy", keys),
   });
   hotkeys.update(settings);
+  mapWatch.enable(settings.mapTier);
+  app.on("will-quit", () => mapWatch.stop());
 
   ipcMain.handle("boot", (): BootInfo => ({
     version: app.getVersion(),
@@ -79,6 +88,7 @@ void app.whenReady().then(() => {
     settings = next;
     saveSettings(next);
     hotkeys.update(next);
+    mapWatch.enable(next.mapTier);
   });
   ipcMain.on("track", (_, area: TrackArea, update?: boolean) => overlay.trackArea(area, update));
   ipcMain.on("focus-game", () => overlay.toGame());

@@ -7,6 +7,16 @@
   --band: 14%;
 }
 
+:root {
+  --kb-tint: 35%;
+  --kb-head: #ffd966;
+  --kb-on-head: #1c1505;
+  --kb-rumor: #6aa84f;
+  --kb-map: #76a5af;
+  --kb-mods: #8e7cc3;
+  --kb-rating: #c27ba0;
+}
+
 /* đồng xanh gỉ, bản gốc */
 :root,
 [data-theme="verdigris"] {
@@ -220,6 +230,7 @@
 
 /* tương phản cao: chữ sáng nhất, viền rõ, mọi màu chữ đạt mức AAA */
 [data-theme="contrast"] {
+  --kb-tint: 50%;
   --panel: #080a0a;
   --sunk: #000000;
   --raised: #1c2121;

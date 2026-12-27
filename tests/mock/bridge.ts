@@ -1,11 +1,12 @@
 // Cầu nối giả để mở giao diện trong trình duyệt thường: npm run preview-ui
-import { defaultSettings, type Bridge, type ItemEvent, type OverlayState } from "@shared/bridge";
+import { defaultSettings, type Bridge, type ItemEvent, type OverlayState, type ScreenWord } from "@shared/bridge";
 import tradeItems from "../fixtures/trade-items.json?raw";
 import tradeStats from "../fixtures/trade-stats.json?raw";
 import { mockTrade, type MockWorld } from "./trade";
 
 let onItem: (e: ItemEvent) => void = () => {};
 let onState: (e: OverlayState) => void = () => {};
+let onMapText: (lines: ScreenWord[][]) => void = () => {};
 const world: MockWorld = { item: "", price: 100 };
 const delay = Number(new URLSearchParams(location.search).get("delay") ?? 120);
 const calls: Array<{ url: string; body?: string }> = [];
@@ -50,6 +51,7 @@ const fake: Bridge = {
   onCopyFailed() {},
   onLeave() {},
   onHotkeyBusy() {},
+  onMapText: (cb) => (onMapText = cb),
 };
 
 const mock = {
@@ -66,6 +68,9 @@ const mock = {
     Object.assign(world, { item: text, price }, opts);
     onState({ attached: true, game: false, interactive: opts.locked ?? true, byKey: false });
     onItem({ text, x: opts.x ?? innerWidth - 200, y: opts.y ?? 400, locked: opts.locked ?? true });
+  },
+  mapText(lines: ScreenWord[][]) {
+    onMapText(lines);
   },
   overlay() {
     onState({ attached: true, game: false, interactive: true, byKey: true });

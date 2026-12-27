@@ -26,5 +26,6 @@ const api: Bridge = {
   onLeave: on("leave"),
   onCopyFailed: on("copy-failed"),
   onHotkeyBusy: on("hotkey-busy"),
+  onMapText: on("map-text"),
 };
 contextBridge.exposeInMainWorld("loupe", api);

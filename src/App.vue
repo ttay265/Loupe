@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, shallowRef } from "vue";
-import type { ItemEvent, OverlayState } from "@shared/bridge";
+import type { ItemEvent, OverlayState, ScreenWord } from "@shared/bridge";
 import { bridge } from "./shims/bridge";
 import { check, closeItem, openItem } from "./state/check";
 import { rem, settings, viewport } from "./state/settings";
+import { findMapTier, sameTooltip, type MapTier } from "./logic/maptier";
 import { t } from "./i18n";
+import MapTierTag from "./ui/MapTierTag.vue";
 import Panel from "./ui/Panel.vue";
 
 const props = defineProps<{ imported: boolean; preview?: boolean }>();
 
 const open = ref(false);
 const interactive = ref(false);
-const view = ref<"item" | "home" | "settings">("home");
+const view = ref<"item" | "home" | "settings" | "kb">("home");
 const side = ref<"left" | "right">("right");
 const toast = shallowRef("");
 const anchor = ref(0);
+const mapTier = shallowRef<MapTier | null>(null);
 const size = viewport;
 
 /** Chữ to thì panel rộng ra theo, chậm hơn chữ một chút, để dòng không bị gãy vụn. */
@@ -87,6 +90,18 @@ function onState(s: OverlayState) {
   interactive.value = s.interactive;
   last = s;
 }
+/** Lớp màu phủ lên tên map làm OCR có lúc đọc hụt: tooltip còn đó thì giữ nhãn để không nhấp nháy. */
+let missed = false;
+function onMapText(lines: ScreenWord[][]) {
+  const found = findMapTier(lines);
+  if (!found && mapTier.value && sameTooltip(mapTier.value, lines)) return;
+  if (!found && lines.length && mapTier.value && !missed) {
+    missed = true;
+    return;
+  }
+  missed = false;
+  mapTier.value = found;
+}
 function close() {
   open.value = false;
   closeItem();
@@ -99,6 +114,7 @@ onMounted(() => {
   b.onLeave(close);
   b.onCopyFailed(() => say(t("copy.failed"), 3500));
   b.onHotkeyBusy((keys) => say(t("hotkey.busy", { key: keys.join(", ") }), 9000));
+  b.onMapText(onMapText);
   b.mounted();
 });
 
@@ -113,6 +129,7 @@ addEventListener("paste", (e) => {
 });
 </script>
 <template>
+  <MapTierTag v-if="mapTier && !interactive" :tier="mapTier" />
   <!-- bấm ra ngoài panel là trả chuột về cho game -->
   <div v-if="interactive" class="outside" @mousedown="bridge().focusGame()" />
   <Transition :name="side">

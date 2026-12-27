@@ -22,6 +22,7 @@ const switches = [
   ["live", "liveSearch"],
   ["ninja", "useNinja"],
   ["clipboard", "restoreClipboard"],
+  ["mapTier", "mapTier"],
 ] as const;
 const gpuAtStart = settings.gpu;
 </script>

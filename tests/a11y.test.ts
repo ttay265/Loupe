@@ -47,6 +47,12 @@ describe.each(THEMES)("theme %s", (theme) => {
     }).filter(([, r]) => r < AA);
     expect(low).toEqual([]);
   });
+  it("bảng sổ tay đủ tương phản", () => {
+    const kb = Object.fromEntries([...css.matchAll(/--kb-([\w-]+): (#\w{6})/g)].map((m) => [m[1], m[2]]));
+    const tint = Number(/--kb-tint: (\d+)%/.exec(theme === "contrast" ? css.split(`[data-theme="${theme}"] {`)[1] : css)![1]) / 100;
+    for (const col of ["rumor", "map", "mods", "rating"]) expect(contrast(c.text, mix(kb[col], c.panel, tint))).toBeGreaterThanOrEqual(AA);
+    expect(contrast(kb["on-head"], kb.head)).toBeGreaterThanOrEqual(7);
+  });
   it("nút đang chọn, nút chính và viền ô bấm nhìn ra được", () => {
     expect(contrast(c.text, c["mint-dim"])).toBeGreaterThanOrEqual(4.5);
     for (const g of ["mint", "mint-hover"]) expect(contrast(c["on-mint"], c[g])).toBeGreaterThanOrEqual(4.5);
