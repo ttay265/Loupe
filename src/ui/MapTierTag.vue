@@ -13,7 +13,7 @@ const place = computed(() => ({
 }));
 </script>
 <template>
-  <p class="map" :data-tier="tier.ratings[0][0]" :style="place" aria-hidden="true" lang="en">Tier {{ tier.ratings.join(" / ") }}</p>
+  <p class="map" :data-tier="tier.ratings[0][0].toUpperCase()" :style="place" aria-hidden="true" lang="en">Tier {{ tier.ratings.join(" / ") }}</p>
 </template>
 <style scoped>
 /* Dải màu đậm sau tên map, nhạt dần ra hai mép tooltip. Giữ màu tối và vừa phải:

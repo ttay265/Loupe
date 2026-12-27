@@ -4,7 +4,7 @@ Mỗi bản ghi theo góc nhìn người chơi. Số phiên bản: sửa lỗi t
 
 ## Chưa phát hành
 
-- Nút hình quyển sách cạnh nút cài đặt mở sổ tay: bảng xếp hạng map Grand Expedition theo rumor.
+- Nút hình quyển sách cạnh nút cài đặt mở sổ tay: bảng xếp hạng map Grand Expedition theo rumor. Bấm "Sửa" để đổi, thêm, xóa dòng; nhãn trên bản đồ dùng luôn bảng đã sửa.
 - Rê chuột vào map trên bản đồ World: dòng tên map hiện màu và chữ Tier theo bảng trong sổ tay. Tắt được ở phần cài đặt.
 
 ## 0.7.1 (2026-12-25)

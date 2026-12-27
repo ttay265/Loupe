@@ -14,6 +14,7 @@ const api: Bridge = {
   fetch: (url, init) => ipcRenderer.invoke("fetch", url, init),
   trackArea: (a, update) => ipcRenderer.send("track", a, update),
   focusGame: () => ipcRenderer.send("focus-game"),
+  typing: (on) => ipcRenderer.send("typing", on),
   openExternal: (url) => ipcRenderer.send("open", url),
   login: () => ipcRenderer.invoke("login"),
   fonts: () => ipcRenderer.invoke("fonts"),

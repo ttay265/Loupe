@@ -14,6 +14,8 @@ export class Overlay {
   private attached = false;
   private byKey = false;
   private overlayKey = "";
+  /** Đang gõ chữ: Shift + Space lúc này là dấu cách, không phải lệnh đóng. Esc vẫn đóng. */
+  typing = false;
   private track?: { opts: TrackArea; from: Point; area: Rect; threshold: number };
 
   constructor(private hooks: { active: (game: boolean) => void }) {
@@ -39,7 +41,7 @@ export class Overlay {
     this.window.webContents.on("before-input-event", (e, input) => {
       if (input.type !== "keyDown") return;
       const combo = comboOf(input);
-      if (combo === "Escape" || combo === this.overlayKey) {
+      if (combo === "Escape" || (combo === this.overlayKey && !(this.typing && combo === "Shift + Space"))) {
         e.preventDefault();
         setImmediate(() => this.toGame());
       } else if (combo === "F12" && process.env.LOUPE_DEV) {
@@ -88,6 +90,7 @@ export class Overlay {
   }
 
   toGame() {
+    this.typing = false;
     this.stopTracking();
     if (!this.interactive) {
       // đang xem nhanh, chưa bấm vào panel: chỉ cần đóng lại

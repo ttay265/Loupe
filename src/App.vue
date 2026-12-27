@@ -3,8 +3,9 @@ import { computed, nextTick, onMounted, ref, shallowRef } from "vue";
 import type { ItemEvent, OverlayState, ScreenWord } from "@shared/bridge";
 import { bridge } from "./shims/bridge";
 import { check, closeItem, openItem } from "./state/check";
+import { kbPages } from "./state/kb";
 import { rem, settings, viewport } from "./state/settings";
-import { findMapTier, sameTooltip, type MapTier } from "./logic/maptier";
+import { findMapTier, indexMaps, sameTooltip, type MapTier } from "./logic/maptier";
 import { t } from "./i18n";
 import MapTierTag from "./ui/MapTierTag.vue";
 import Panel from "./ui/Panel.vue";
@@ -92,8 +93,9 @@ function onState(s: OverlayState) {
 }
 /** Lớp màu phủ lên tên map làm OCR có lúc đọc hụt: tooltip còn đó thì giữ nhãn để không nhấp nháy. */
 let missed = false;
+const maps = computed(() => indexMaps(kbPages.value));
 function onMapText(lines: ScreenWord[][]) {
-  const found = findMapTier(lines);
+  const found = findMapTier(lines, maps.value);
   if (!found && mapTier.value && sameTooltip(mapTier.value, lines)) return;
   if (!found && lines.length && mapTier.value && !missed) {
     missed = true;
@@ -120,7 +122,7 @@ onMounted(() => {
 
 // Dán item đã copy, tiện khi thử ngoài game.
 addEventListener("paste", (e) => {
-  if ((e.target as HTMLElement).closest?.("input")) return;
+  if ((e.target as HTMLElement).closest?.("input, textarea")) return;
   const text = e.clipboardData?.getData("text/plain") ?? "";
   if (!/^(Item Class|Rarity): /.test(text)) return;
   openItem(text);

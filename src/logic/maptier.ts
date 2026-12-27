@@ -1,5 +1,5 @@
 import type { ScreenWord } from "@shared/bridge";
-import { KB } from "./kb";
+import { KB, type KbPage } from "./kb";
 
 export interface MapTier {
   map: string;
@@ -17,22 +17,29 @@ export interface MapTier {
 
 const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
 
-const maps = new Map<string, { map: string; ratings: string[] }>();
-for (const [, map, , rating] of KB.flatMap((p) => p.sections.flatMap((s) => s.rows))) {
-  if (!map) continue;
-  const entry = maps.get(letters(map)) ?? { map, ratings: [] };
-  if (!entry.ratings.includes(rating)) entry.ratings.push(rating);
-  maps.set(letters(map), entry);
+type Maps = Map<string, { map: string; ratings: string[] }>;
+
+export function indexMaps(pages: KbPage[]): Maps {
+  const maps: Maps = new Map();
+  for (const row of pages.flatMap((p) => p.sections.flatMap((s) => s.rows))) {
+    const [, map, , rating] = row.map((cell) => cell.trim());
+    if (letters(map).length < 3 || !rating) continue;
+    const entry = maps.get(letters(map)) ?? { map, ratings: [] };
+    if (!entry.ratings.includes(rating)) entry.ratings.push(rating);
+    maps.set(letters(map), entry);
+  }
+  return maps;
 }
+const original = indexMaps(KB);
 
 /** Tìm tên map trong chữ đọc được: phải viết hoa như tiêu đề và đứng riêng, không dính chữ khác. */
-export function findMapTier(lines: ScreenWord[][]): MapTier | null {
+export function findMapTier(lines: ScreenWord[][], maps = original): MapTier | null {
   for (const line of lines)
     for (let from = 0; from < line.length; from++)
       for (let to = from + 1; to <= Math.min(line.length, from + 5); to++) {
         const words = line.slice(from, to);
         const text = words.map((w) => w.text).join("");
-        const entry = lookup(letters(text));
+        const entry = lookup(letters(text), maps);
         if (!entry || !shouted(text)) continue;
         if (touching(line[from - 1], words[0]) || touching(words.at(-1), line[to])) continue;
         const x = Math.min(...words.map((w) => w.x));
@@ -77,7 +84,7 @@ export const sameTooltip = ({ rest, h }: MapTier, lines: ScreenWord[][]) =>
   );
 
 /** Tên càng dài càng được phép đọc sai vài chữ. */
-function lookup(text: string) {
+function lookup(text: string, maps: Maps) {
   const exact = maps.get(text);
   if (exact) return exact;
   for (const [name, entry] of maps) {

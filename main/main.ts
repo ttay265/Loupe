@@ -92,6 +92,7 @@ void app.whenReady().then(() => {
   });
   ipcMain.on("track", (_, area: TrackArea, update?: boolean) => overlay.trackArea(area, update));
   ipcMain.on("focus-game", () => overlay.toGame());
+  ipcMain.on("typing", (_, on: boolean) => (overlay.typing = on));
   ipcMain.on("open", (_, url: string) => openExternal(url));
   ipcMain.on("restart", restart);
   ipcMain.on("quit", () => app.quit());

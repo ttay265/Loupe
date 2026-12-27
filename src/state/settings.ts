@@ -1,4 +1,4 @@
-import { computed, reactive, ref, toRaw, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { defaultSettings, type Settings } from "@shared/bridge";
 import { bridge } from "../shims/bridge";
 
@@ -8,7 +8,7 @@ export function initSettings(loaded: Settings) {
   Object.assign(settings, defaultSettings(), loaded);
   watch(
     settings,
-    () => bridge().save(structuredClone(toRaw(settings))),
+    () => bridge().save(JSON.parse(JSON.stringify(settings))),
     { deep: true },
   );
 }

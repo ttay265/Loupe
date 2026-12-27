@@ -3,6 +3,8 @@ export type ListingType = "securable" | "available" | "online" | "any";
 export const THEMES = ["verdigris", "ember", "graphite", "rain", "plum", "late", "contrast"] as const;
 export type Theme = (typeof THEMES)[number];
 
+export type KbRow = [rumor: string, map: string, mods: string, rating: string];
+
 export interface Settings {
   version: 1;
   leagueId: string | null;
@@ -30,6 +32,8 @@ export interface Settings {
   useNinja: boolean;
   /** Rê vào map trên bản đồ World thì hiện tier của layout. */
   mapTier: boolean;
+  /** Bảng trong sổ tay mà người dùng đã sửa: tên bảng, rồi các dòng của từng phần. Chưa sửa thì không có. */
+  kb: Record<string, KbRow[][]>;
 
   restoreClipboard: boolean;
   copyDelay: number;
@@ -66,6 +70,7 @@ export const defaultSettings = (): Settings => ({
   liveSearch: true,
   useNinja: true,
   mapTier: true,
+  kb: {},
   restoreClipboard: false,
   copyDelay: 48,
   scale: 1,
@@ -135,6 +140,8 @@ export interface Bridge {
   /** `update`: chỉ đổi khung của lần xem nhanh đang chạy, không bắt đầu lần mới. */
   trackArea(area: TrackArea, update?: boolean): void;
   focusGame(): void;
+  /** Con trỏ đang ở trong ô gõ chữ dài, để Shift + Space không đóng panel. */
+  typing(on: boolean): void;
   openExternal(url: string): void;
   login(): Promise<void>;
   /** Tên các file font người dùng đã thêm. */

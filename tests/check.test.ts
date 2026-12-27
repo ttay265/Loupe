@@ -163,7 +163,7 @@ describe("unique", () => {
 
 describe("con số to", () => {
   it("cài đặt cũ chưa có mục này thì vẫn là giá nên treo", () => {
-    const old = structuredClone({ ...settings }) as Partial<typeof settings>;
+    const old = JSON.parse(JSON.stringify(settings)) as Partial<typeof settings>;
     delete old.mainPrice;
     initSettings(old as typeof settings);
     expect(settings.mainPrice).toBe("fair");

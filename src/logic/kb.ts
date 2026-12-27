@@ -1,4 +1,4 @@
-export type KbRow = [rumor: string, map: string, mods: string, rating: string];
+import type { KbRow } from "@shared/bridge";
 
 export interface KbPage {
   title: string;
@@ -19,7 +19,7 @@ const expedition: KbPage = {
         ["Sulphite!", "Scorched Cay", "Increased Rarity", "A"],
         ["Unknown Ruins", "Exhumed Ruins", "Precursor Leylines", "B"],
         ["Something Fishy", "Bleached Shoals", "Gold", "B"],
-        ["It's Warm", "Lush Island", "Exp/Beyond/Hoards", "B"],
+        ["It's Warm", "Lush Isle", "Exp/Beyond/Hoards", "B"],
         ["Bleak and Awful", "Barren Atoll", "Strongbox", "B"],
         ["It's Dry At Least", "Sloughed Gully", "Monster effectiveness", "D"],
         ["Wild, Roaming Free", "Grazed Prairie", "Azmeri Spirits", "D"],

@@ -29,6 +29,9 @@ const fake: Bridge = {
     return mockTrade(url, init?.body, world, { items: tradeItems, stats: tradeStats });
   },
   trackArea() {},
+  typing(on) {
+    mock.typing = on;
+  },
   focusGame() {
     onState({ attached: true, game: true, interactive: true, byKey: false });
     onState({ attached: true, game: true, interactive: false, byKey: false });
@@ -58,6 +61,7 @@ const mock = {
   fonts: {} as Record<string, Uint8Array>,
   calls,
   world,
+  typing: false,
   fail: null as null | Awaited<ReturnType<Bridge["fetch"]>>,
   check(text: string, price: number, opts: Partial<MockWorld> & { x?: number; y?: number; locked?: boolean } = {}) {
     delete world.maxFilters;
